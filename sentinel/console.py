@@ -1,5 +1,5 @@
 """File purpose: Numbered Blacksmith Sentinel terminal menus and submenus.
-Version/date: SENT-STD.3.1 / 2026-12-12
+Version/date: SENT-STD.3.6 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -53,7 +53,7 @@ def _scan_detail(paths: Paths, target: str, *, profile: str | None = None) -> No
         print("Scope: " + ", ".join(label(key) for key in SINGLE_CHECKS))
         print("The full static assessment can take considerably longer.")
     else:
-        print("Exactly one selected scanner will execute." if target != "ai" else "Offline deterministic AI fixtures only; no provider calls.")
+        print("Exactly one selected scanner will execute." if target != "ai" else "Synthetic reference controls only; no model, provider or target application execution.")
     print("A report will be attempted after success, findings, scanner error or cancellation.")
     if not confirm("Start this operation?"):
         print("Operation cancelled before execution.")
@@ -63,7 +63,7 @@ def _scan_detail(paths: Paths, target: str, *, profile: str | None = None) -> No
     if result == 1:
         print("Findings require review. This does not automatically mean an exploitable vulnerability.")
     elif result == 2:
-        print("Scanner/operation did not complete successfully. Review the diagnostic report.")
+        print("Application coverage not established; review reference results or execution diagnostics." if target == "ai" else "Assessment incomplete or operation failed. Review the diagnostic report.")
     pause()
 
 

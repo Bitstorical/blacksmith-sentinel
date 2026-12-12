@@ -63,8 +63,8 @@ class SentinelOfflineLifecycleTests(unittest.TestCase):
             shutil.copytree(ROOT / 'sentinel', root / 'sentinel', ignore=shutil.ignore_patterns('__pycache__', 'tests'))
             scripts = root / 'security/scripts'
             scripts.mkdir(parents=True)
-            for name in ('security_runner.py', 'scanner_bootstrap.py', 'semgrep_lock.py'):
-                shutil.copy2(ROOT / 'security/scripts' / name, scripts / name)
+            for source in (ROOT / 'security/scripts').glob('*.py'):
+                shutil.copy2(source, scripts / source.name)
             locks = root / 'security/configs/semgrep'
             locks.mkdir(parents=True)
             manifest_path = locks.parent / 'tools.json'

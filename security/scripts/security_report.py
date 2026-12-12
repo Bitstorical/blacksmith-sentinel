@@ -1,5 +1,5 @@
 """File purpose: SEC-3.1 normalized, redacted, report-only security summary.
-Version/date: SENT-STD.3.5A / 2026-12-12
+Version/date: SENT-STD.3.7 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -16,15 +16,19 @@ import json
 import os
 import re
 import subprocess
+import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 REPORTS = ROOT / "security" / "reports"
 EXCEPTIONS = ROOT / "security" / "configs" / "exceptions.json"
 FINDING_STATUS = ROOT / "security" / "configs" / "finding-status.json"
-EXPECTED = {"semgrep": "semgrep/results.json", "gitleaks": "gitleaks/results.json", "gitleaks-history": "gitleaks/history.json", "osv": "osv/results.json", "zizmor": "zizmor/results.json", "offline-ai": "ai/results.json"}
+from sentinel.scanners import REPORT_PATHS as EXPECTED, REPORT_MODES, SCANNERS, CHECKS, require_bindings
+
 SEMGREP_RECOVERABLE_TYPES = frozenset({"PartialParsing", "Syntax error"})
 SEVERITY = {"ERROR": "high", "HIGH": "high", "CRITICAL": "critical", "WARNING": "medium", "MEDIUM": "medium", "LOW": "low", "INFO": "info", "INFORMATIONAL": "info"}
 SECRET_PATTERNS = (
@@ -111,6 +115,24 @@ def parse_zizmor(data: object) -> list[dict]:
 
 
 def parse_ai(data: dict) -> list[dict]:
+    from offline_ai_contract import SCHEMA, SCENARIOS, validate_report
+    if data.get("schema") == SCHEMA:
+        validate_report(data)
+        # Preserve the historical gap identity; reference controls never
+        # establish a target application's boundary or a target weakness.
+        legacy = {"schema": "SEC-3.0-ai-v1", "cases": [
+            {"id": row["id"], "surface": SCENARIOS[row["id"]], "state": "not_implemented",
+             "reason": "Threat fixture prepared; focused application boundary test requires owner execution."}
+            for row in data["cases"]]}
+        findings = parse_ai(legacy)
+        for finding in findings:
+            finding["scenario_state"] = "unverified"
+        for row in data["cases"]:
+            if row["reference_state"] == "failed":
+                findings.append(_finding("offline-ai", row["id"], "info", "high", "Synthetic reference control", row["id"],
+                    "Synthetic reference control failed", "Reference contract failed; target behavior is not assessed.",
+                    "Review the bundled reference implementation.", "operational_gap"))
+        return findings
     if data.get("schema") != "SEC-3.0-ai-v1" or not isinstance(data.get("cases"), list):
         raise ValueError("Offline AI report has an unsupported shape")
     findings = []
@@ -139,7 +161,9 @@ def parse_ai(data: dict) -> list[dict]:
     return findings
 
 
-PARSERS = {"semgrep": parse_semgrep, "gitleaks": parse_gitleaks, "gitleaks-history": parse_gitleaks, "osv": parse_osv, "zizmor": parse_zizmor, "offline-ai": parse_ai}
+_PRIMARY_PARSERS = require_bindings({"semgrep": parse_semgrep, "gitleaks": parse_gitleaks, "osv": parse_osv, "zizmor": parse_zizmor}, SCANNERS, stage="report parsers")
+_INDEPENDENT_PARSERS = require_bindings({"offline-ai": parse_ai}, (key for key, check in CHECKS.items() if check.scanner is None), stage="independent parsers")
+PARSERS = require_bindings({key: _PRIMARY_PARSERS[check.scanner] if check.scanner else _INDEPENDENT_PARSERS[key] for key, check in CHECKS.items()}, CHECKS, stage="check parsers")
 
 
 def _load_exceptions(path: Path = EXCEPTIONS) -> list[dict]:
@@ -302,11 +326,7 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
             inputs["run-status"] = "malformed"
             findings["malformed-status"] = _state_finding("run-status", "scanner_error", "Malformed last-run status metadata")
             last_run = None
-    modes = {"quick": ("semgrep", "gitleaks", "osv", "zizmor"),
-             "full": ("semgrep", "gitleaks", "gitleaks-history", "osv", "zizmor"),
-             "ai": ("offline-ai",), "secrets": ("gitleaks",),
-             "semgrep": ("semgrep",), "gitleaks": ("gitleaks",),
-             "gitleaks-history": ("gitleaks-history",), "osv": ("osv",), "zizmor": ("zizmor",)}
+    modes = REPORT_MODES
     ledger_path = report_dir / "check-status.json"
     ledger_mode = ledger_path.exists()
     if ledger_mode:
@@ -316,7 +336,7 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
         checks = ledger["checks"]
         if ledger.get("scan_profile") not in {None, profile}:
             raise ValueError("Security check status belongs to another scan profile")
-        required = ("semgrep", "gitleaks", "osv", "zizmor")
+        required = SCANNERS
         expected = tuple(dict.fromkeys((*required, *(name for name in EXPECTED if name in checks))))
         mode = "combined"
     else:
@@ -379,9 +399,15 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
                                   "coverage_complete": False, "timestamp": meta.get("timestamp")}
             continue
         try:
-            saved_report = _read_json(report_location)
+            if tool == "offline-ai":
+                from offline_ai_contract import read_bounded
+                if report_location.parent.is_symlink():
+                    raise ValueError("Refusing symlinked offline evidence directory")
+                saved_report = read_bounded(report_location)
+            else:
+                saved_report = _read_json(report_location)
             rows = PARSERS[tool](saved_report)
-        except (ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
+        except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError) as exc:
             inputs[tool] = "malformed"
             finding = _state_finding(tool, "scanner_error", f"Unparseable retained report: {type(exc).__name__}")
             findings[finding["finding_id"]] = finding
@@ -392,7 +418,7 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
         # itself stale; compare the actual scanned file-content fingerprint.
         fingerprint = evidence.get("input_fingerprint") if isinstance(evidence, dict) else None
         current_fingerprint = _current_fingerprint(tool, comprehensive=(tool == "semgrep" and isinstance(evidence, dict) and evidence.get("mode") == "full"), profile=profile) if fingerprint else None
-        if tool == "offline-ai" and usable and not ledger_mode:
+        if tool == "offline-ai" and usable and not ledger_mode and saved_report.get("schema") == "SEC-3.0-ai-v1":
             freshness, fresh = "parsed", True
         elif fingerprint and current_fingerprint:
             fresh = fingerprint == current_fingerprint
@@ -461,6 +487,13 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
                               "finding_count": meta.get("finding_count"),
                               "warning_count": len([w for w in analysis_warnings if w["tool"] == tool]),
                               "analysis_warnings": [w for w in analysis_warnings if w["tool"] == tool]}
+        if tool == "offline-ai":
+            check_states[tool]["coverage_complete"] = False
+            check_states[tool]["target_assessment"] = "not_assessed"
+            from offline_ai_contract import SCHEMA, validate_report
+            if saved_report.get("schema") == SCHEMA:
+                check_states[tool]["offline_reference"] = validate_report(saved_report)
+                check_states[tool]["reference_current"] = bool(fresh and usable)
 
     # In ledger mode, always disclose checks that have not run; history/AI are
     # optional and do not become mandatory simply because they exist.
@@ -488,7 +521,7 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
     if project_root is not None:
         for item in findings.values():
             item['context'] = finding_context(item, project_root)
-    mandatory = ("semgrep", "gitleaks", "osv", "zizmor") if ledger_mode else expected
+    mandatory = SCANNERS if ledger_mode else expected
     if applicability is not None:
         mandatory = tuple(tool for tool, row in applicability.items() if row["required"] and row["state"] != "not_applicable")
         for tool, row in applicability.items():
@@ -509,7 +542,7 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
     configured_scope_paths: dict[str, list[str]] = {}
     if profile and project_root is None:
         from security_runner import profile_targets
-        for scanner in ("semgrep", "gitleaks", "osv", "zizmor"):
+        for scanner in SCANNERS:
             configured_scope_paths[scanner] = list(profile_targets(profile, scanner))
         configured_scope_paths["gitleaks-history"] = ["."]  # Git history cannot be narrowed by this profile.
 
@@ -593,6 +626,12 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
                       "| Scanner | Repository-relative targets |", "| --- | --- |"])
         for scanner, roots in configured_scope_paths.items():
             lines.append(f"| {scanner} | {', '.join(roots)} |")
+    reference = check_states.get("offline-ai", {}).get("offline_reference")
+    if reference:
+        current = check_states["offline-ai"]["reference_current"]
+        lines.extend(["", "## Offline AI synthetic reference checks", "",
+                      f"Reference evidence: {'current' if current else 'historical/unverified'}; {reference['reference_passed']} passed, {reference['reference_failed']} failed; {reference['controls_passed']}/{reference['controls_total']} controls passed.",
+                      f"Target application: **NOT ASSESSED**. {reference['target_unverified']} scenario boundaries remain unverified. No model, provider, target execution or application security clearance."])
     if analysis_warnings:
         lines.extend(["", "## Semgrep partial-analysis warnings", "",
                       "These files were not fully analyzed or have unverified analysis coverage. Retained findings are potential weaknesses; coverage is incomplete.", "",

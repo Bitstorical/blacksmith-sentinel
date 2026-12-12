@@ -110,7 +110,7 @@ Advanced `semgrep-lock` commands also select the required runtime; the isolated 
 | OSV-Scanner (Google / OSV.dev) | Dependency vulnerability matching against upstream advisory intelligence |
 | Zizmor (zizmor project) | GitHub Actions workflow security audits |
 
-- Individual scans, quick scan (four scanners), full scan (adds Git history), offline AI threat-fixture inventory.
+- Individual scans, quick scan (four scanners), full scan (adds Git history), optional offline AI synthetic reference checks.
 - Approved installation, update, exact version validation, SHA-256 checks, Semgrep dependency locks, repair, rollback, diagnostics and shared operation lock.
 - Automatic scanner-specific Python runtime selection, compatibility diagnostics and separate managed scanner environments; native scanners do not need a Python dependency lock.
 - Independent installation and project roots; parent-directory default, central multi-project registration and direct folder selection.
@@ -278,3 +278,41 @@ Discovery, execution, fingerprinting and reporting reuse the same scope policy. 
 Batch diagnostics record accepted/rejected/partial states, elapsed time and failure index. Unknown native errors remain fatal. Standalone report-file replacement occurs only after usable batches and matching pre/post fingerprints; failed or changed-input attempts preserve prior evidence. The scope revision invalidates previous project fingerprints, so rerun all applicable checks. Report and ledger files are individually atomic, not one transaction.
 
 For native acceptance on synthetic files, run `python3 -B security/tests/native_scope_acceptance.py --yes` from the installation; add `--with-osv` only to authorize package/version advisory lookups. The harness requires approved native scanners and never installs tools. Then rerun the selected project's quick assessment. See [completion handover](SENT-STD.3.5A_Completion_and_Validation.md). Actual file and rule detection coverage remain separate release gates.
+
+## Offline AI reference checks — SENT-STD.3.6
+
+Run menu 6 or `./sentinel.sh scan ai --target /path/to/project --yes`. The selected project is the **report context**, not an AI test target. The worker executes ten bundled synthetic reference scenarios, each with a positive and negative control (20 control groups). The project is never imported or executed by the worker; no native scanner, model, provider account, third-party package or network lookup is required. Consolidated reporting may still inspect project inventory and previously recorded evidence. Quick/full static scans do not automatically run these optional checks.
+
+The expected result is `completed_partial` with 20/20 reference controls passed and ten target boundaries unverified. Exit 2 is intentional: no target application AI security coverage is established. A failed reference control is an operational gap, not a target vulnerability. The per-case result is stored in `latest/ai/results.json`; summary and history use the existing project report pipeline. The reference fingerprint depends on trusted installation code, fixture catalog and Python version, not the project files. Older reference evidence must be refreshed. Legacy reports remain readable.
+
+Reference checks are narrow examples (data envelopes, authorization, owner filtering, output bounds, literal IP admission and escaped text); they do not establish model behavior, DNS/redirect safety, PDF parser safety, browser security, or real application enforcement. No target-supplied adapters or executable tests are loaded. Isolated Python startup and an empty child environment are not an OS sandbox.
+
+
+## Reviewed scanner integration inventory — SENT-STD.3.7
+
+```sh
+./sentinel.sh scanners
+./sentinel.sh scanners --json
+```
+
+Both commands are read-only and show the reviewed integration catalogue, not installed versions, integrity, scan coverage or approval. Use `./sentinel.sh verify` to check installed approved scanners. Quick/full modes and all existing scanner commands remain unchanged; Git history and offline AI keep their separate scope semantics. Additional scanners must be integrated in trusted source code and explicitly approved; target manifests cannot register a new scanner. See `ARCHITECTURE.md` and `SENT-STD.3.7_Implementation_and_Validation.md` for the extension contract and acceptance steps.
+
+
+## SENT-STD.3.8 — Standalone functional parity regression
+
+Run the reviewed Sentinel-only test inventory in a disposable installation snapshot:
+
+```sh
+python3 -B security/tests/run_standalone_regression.py
+python3 -B security/tests/run_standalone_regression.py --json > standalone-regression.json
+```
+
+The JSON variant prints group progress to stderr. `--group` can select one or more exact reviewed test paths for troubleshooting; selected runs are not full-suite acceptance. No native scanner or target application scan is requested. Tests exercise synthetic fixtures and mock-only release services, including disposable offline installer fixtures. The harness excludes local report/runtime/configuration state (`sentinel.json`) and does not use inherited provider credentials. It is not an operating-system sandbox or a network firewall. Missing, empty, skipped, timed-out and failing groups prevent complete acceptance.
+
+Compare two archived **quick** assessments of the same project/profile:
+
+```sh
+python3 -B security/tests/compare_assessments.py /path/to/before-snapshot /path/to/after-snapshot
+```
+
+Each directory must contain matching `run-status.json` and `security-summary.json` from that quick run (not a later AI or single-check run). The comparison emits aggregate counts and decisions, not raw findings, paths or fingerprint values. Changed or missing fingerprints, versions, stale evidence or incomplete execution metadata are inconclusive; OSV differences can reflect advisory drift. Matching results are evidence parity only, not actual file/package coverage or a security clearance. Native acceptance remains a separate local operation.

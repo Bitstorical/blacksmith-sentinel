@@ -1,5 +1,5 @@
 """Purpose: Fail-closed, repository-relative scan-profile configuration for Sentinel.
-Version/date: v1.0.1 / 2026-11-14
+Version/date: SENT-STD.3.7 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 SCHEMA = "sentinel-scan-targets-v1"
 IDENTIFIER = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
-SCANNERS = ("semgrep", "gitleaks", "osv", "zizmor")
+from sentinel.scanners import SCANNERS
 OSV_LOCKS = {"requirements.lock", "requirements.txt", "package-lock.json", "poetry.lock", "uv.lock", "Pipfile.lock", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "go.mod", "go.sum", "Cargo.lock", "Gemfile.lock", "composer.lock", "packages.lock.json", "pubspec.lock"}
 ZIZMOR_PATHS = {".github/workflows"}
 

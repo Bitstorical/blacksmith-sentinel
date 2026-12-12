@@ -1,5 +1,5 @@
 """File purpose: Offline managed scanner resolution regression tests; no scanner execution.
-Version/date: v1.2.0 / 2026-12-04
+Version/date: SENT-STD.3.8A / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 """
@@ -23,7 +23,7 @@ class ManagedSemgrepTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(temp.name).resolve()
         self.security = self.root / "security"
         self.managed = self.security / ".tools"
         self.lock = self.security / "configs/semgrep/reviewed.txt"
@@ -99,8 +99,16 @@ class ManagedSemgrepTests(unittest.TestCase):
         self.receipt.symlink_to(other)
         self.assertFalse(runner._verified_semgrep_install(self.binary, self.config))
 
+    def _ci_alias(self):
+        # Exercise macOS-style path aliasing on every supported test host.
+        actual = self.root / "ci"
+        actual.mkdir()
+        alias = self.root / "ci-alias"
+        alias.symlink_to(actual, target_is_directory=True)
+        return alias
+
     def test_ci_uses_runner_temp_managed_root(self):
-        with patch.dict(os.environ, {"RUNNER_TEMP": str(self.root / "ci")}):
+        with patch.dict(os.environ, {"RUNNER_TEMP": str(self._ci_alias())}):
             self.assertEqual(runner._semgrep_install_root(), self.root / "ci/sec31-tools")
             self.assertIsNone(runner._scanner_binary("semgrep", self.config))
             target = runner._semgrep_install_root()
@@ -234,7 +242,7 @@ class ManagedSemgrepTests(unittest.TestCase):
             lookup.assert_not_called()
 
     def test_native_ci_uses_same_managed_root_as_bootstrap(self):
-        with patch.dict(os.environ, {"RUNNER_TEMP": str(self.root / "ci")}):
+        with patch.dict(os.environ, {"RUNNER_TEMP": str(self._ci_alias())}):
             binary, config, manifest = self._native_fixture("zizmor", "zizmor", destination=self.root / "ci/sec31-tools")
             with patch.object(runner.shutil, "which", return_value=None) as lookup, \
                     patch.object(runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "1.2.3", "")):

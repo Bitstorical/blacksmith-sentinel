@@ -1,5 +1,5 @@
 """File purpose: Operator-invoked SEC-3.1 scanner orchestration with fail-closed pins.
-Version/date: SENT-STD.3.5A / 2026-12-12
+Version/date: SENT-STD.3.7 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -34,6 +34,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 SECURITY = ROOT / "security"
 REPORTS = SECURITY / "reports"
 SCOPE = None
@@ -49,8 +51,7 @@ SCOPES = {
     "osv": ("backend/requirements.lock", "frontend/package-lock.json"),
     "zizmor": (".github/workflows",),
 }
-SCANNERS = ("semgrep", "gitleaks", "osv", "zizmor")
-MODES = {"quick": SCANNERS, "full": (*SCANNERS, "gitleaks-history"), "semgrep": ("semgrep",), "gitleaks": ("gitleaks",), "gitleaks-history": ("gitleaks-history",), "osv": ("osv",), "zizmor": ("zizmor",), "secrets": ("gitleaks",)}
+from sentinel.scanners import SCANNERS, SCAN_MODES as MODES, REGISTRY, CHECKS, require_bindings
 MAX_OUTPUT_BYTES = 8 * 1024 * 1024
 MAX_SEMGREP_WARNINGS = 256
 PARTIAL_STATES = frozenset({"completed_partial", "completed_partial_with_findings"})
@@ -107,10 +108,10 @@ def _scan_root() -> Path:
 
 
 def _standalone_configs(name: str) -> list[Path]:
-    if name == "semgrep": return [SECURITY / "configs/semgrep/sentinel.yml"]
-    if name.startswith("gitleaks"): return [SECURITY / "configs/gitleaks/gitleaks.toml", SECURITY / "configs/gitleaks/baseline.json"]
-    if name == "offline-ai": return [SECURITY / "ai/offline_cases.py", SECURITY / "ai/test_cases/generic_threats.json"]
-    return []
+    try:
+        return [SECURITY / relative for relative in CHECKS[name].configs]
+    except KeyError as exc:
+        raise ConfigurationError("Unsupported scanner configuration") from exc
 
 
 def _profile_module():
@@ -202,12 +203,16 @@ def semgrep_runtime(item: dict, *, initial: bool = False) -> tuple[str, str]:
 
 
 def verified_tool(manifest: dict, name: str) -> dict:
+    if name not in REGISTRY:
+        raise ConfigurationError("Unsupported scanner identity")
     item = manifest.get("tools", {}).get(name)
     if not isinstance(item, dict):
         raise ConfigurationError(f"Missing scanner definition: {name}")
     item = _platform_item(item)
     version, digest, binary_digest = item.get("version"), item.get("artifact_sha256"), item.get("binary_sha256")
     distribution = item.get("distribution")
+    if distribution != REGISTRY[name].distribution:
+        raise ConfigurationError(f"{name}: distribution differs from reviewed scanner contract")
     if item.get("verification_state", manifest.get("verification_state")) != "verified" or not isinstance(version, str) or not VERSION.fullmatch(version) or not isinstance(digest, str) or not HEX_SHA256.fullmatch(digest) or distribution not in {"pypi-locked", "release-archive"} or binary_digest is not None and (not isinstance(binary_digest, str) or not HEX_SHA256.fullmatch(binary_digest)):
         raise ConfigurationError(f"{name}: immutable version and distribution integrity are not verified")
     if distribution == "pypi-locked":
@@ -315,6 +320,8 @@ def tool_readiness(manifest: dict, name: str, *, probe: bool = False) -> dict:
 
     The default is read-only; probe=True invokes only the binary's version flag.
     """
+    if name not in REGISTRY:
+        raise ConfigurationError("Unsupported scanner identity")
     item = _platform_item(manifest.get("tools", {}).get(name, {}))
     binary = _scanner_binary(name, item)
     pinned = isinstance(item.get("version"), str) and bool(VERSION.fullmatch(item["version"]))
@@ -370,7 +377,7 @@ def _scanner_binary(name: str, config: dict) -> str | None:
     executable = config.get("binary")
     if not isinstance(executable, str) or not executable or Path(executable).name != executable or executable in {".", ".."}:
         return None
-    if name in {"gitleaks", "osv", "zizmor"}:
+    if name in REGISTRY and REGISTRY[name].distribution == "release-archive":
         binary = _semgrep_install_root() / "bin" / executable
         if binary.exists() or binary.is_symlink():
             # Native bootstrap installs a regular executable. A damaged managed
@@ -563,6 +570,11 @@ def _gitleaks_directory_inputs(*, profile: str | None = None) -> list[Path]:
 def _fingerprint_with_reason(name: str, *, comprehensive: bool = False, profile: str | None = None) -> tuple[str | None, str | None]:
     """Return a content digest and a fixed, secret-safe failure classification."""
     try:
+        if name == "offline-ai":
+            from standalone_scope import Scope
+            # Reference evidence binds only trusted installation inputs, not target contents.
+            digest = Scope(ROOT, ROOT, REPORTS).fingerprint(name, _standalone_configs(name))
+            return hashlib.sha256((digest + sys.version + "offline-reference-v2").encode()).hexdigest(), None
         if SCOPE is not None:
             return SCOPE.fingerprint(name, _standalone_configs(name)), None
         if name == "gitleaks-history":
@@ -693,7 +705,7 @@ def _merge_check_status(results: list[dict], *, mode: str, timestamp: str, revis
         if row.get("state") in USABLE_STATES:
             # Explicit profiles require pre/post scan attestation for ALL scanners.
             # Rehashing only after a scan could certify an altered target set.
-            fingerprint = (row.get("input_fingerprint") if SCOPE is not None or profile or name == "gitleaks" else
+            fingerprint = (row.get("input_fingerprint") if SCOPE is not None or profile or name in {"gitleaks", "offline-ai"} else
                            input_fingerprint(name, comprehensive=(mode == "full" and name == "semgrep"), profile=profile))
         else:
             fingerprint = None
@@ -855,133 +867,148 @@ def _semgrep_warning_path(value: object, batch: tuple[str, ...] | None) -> str:
     return path.as_posix()
 
 
-def _safe_report(name: str, data: object, *, batch: tuple[str, ...] | None = None) -> object:
-    """Persist only parser-required fields; never retain scanner source snippets or secrets."""
-    from security_report import redact, SEMGREP_RECOVERABLE_TYPES
+def _normalize_gitleaks(data: object, *, batch: tuple[str, ...] | None = None) -> object:
+    from security_report import redact
+    if not isinstance(data, list):
+        raise ValueError("Gitleaks JSON array is missing")
+    if any(not isinstance(row, dict) for row in data):
+        raise ValueError("Gitleaks finding has an unexpected structure")
+    return [{key: redact(row.get(key, "")) for key in ("RuleID", "File", "StartLine", "Fingerprint")} for row in data]
 
-    if name == "gitleaks":
-        if not isinstance(data, list):
-            raise ValueError("Gitleaks JSON array is missing")
-        if any(not isinstance(row, dict) for row in data):
-            raise ValueError("Gitleaks finding has an unexpected structure")
-        return [{key: redact(row.get(key, "")) for key in ("RuleID", "File", "StartLine", "Fingerprint")} for row in data]
-    if name == "semgrep":
-        if not isinstance(data, dict) or not isinstance(data.get("results"), list):
-            raise ValueError("Semgrep results array is missing")
-        errors = data.get("errors", [])
-        if not isinstance(errors, list):
-            raise ValueError("Semgrep errors array has an unexpected structure")
-        if len(errors) > MAX_SEMGREP_WARNINGS:
-            raise SemgrepAnalysisError("Semgrep warning count exceeds the reviewed limit")
-        warnings = []
-        for error in errors:
-            if not isinstance(error, dict):
-                raise SemgrepAnalysisError("Semgrep contains an unrecognized analysis error")
-            kind = error.get("type")
-            if isinstance(kind, list):
-                kind = kind[0] if kind and isinstance(kind[0], str) else None
-            if (not isinstance(kind, str) or kind not in SEMGREP_RECOVERABLE_TYPES
-                    or error.get("level") != "warn" or type(error.get("code")) is not int
-                    or error["code"] != 3
-                    or (kind == "Syntax error" and (SCOPE is None or batch is None))):
-                # Fail closed for fatal, unknown, or future Semgrep error types.
-                # Never persist the raw error message, which can contain source.
-                raise SemgrepAnalysisError("Semgrep contains a non-partial analysis error")
-            path = _semgrep_warning_path(error.get("path"), batch)
-            spans = error.get("spans", [])
-            if not isinstance(spans, list):
-                raise SemgrepAnalysisError("Semgrep partial-analysis warning metadata is malformed")
-            lines = []
-            positions = []
-            if "start" in error:
-                positions.append(error["start"])
-            for span in spans:
-                if not isinstance(span, dict) or not isinstance(span.get("start"), dict):
-                    raise SemgrepAnalysisError("Semgrep partial-analysis warning span is malformed")
-                positions.append(span["start"])
-            for pos in positions:
-                if not isinstance(pos, dict) or type(pos.get("line")) is not int or not 0 < pos["line"] <= 100_000_000:
-                    raise SemgrepAnalysisError("Semgrep partial-analysis warning position is malformed")
-                if len(lines) < 20:
-                    lines.append(pos["line"])
-            warnings.append({"type": kind, "level": "warn", "code": 3,
-                             "path": redact(path), "lines": sorted(set(lines))})
-        findings = []
-        for row in data["results"]:
-            if not isinstance(row, dict) or not isinstance(row.get("extra"), dict) or not isinstance(row.get("start"), dict):
-                raise ValueError("Semgrep finding has an unexpected structure")
-            line = row["start"].get("line")
-            if type(line) is not int or line < 1:
-                raise ValueError("Semgrep finding location is invalid")
-            if SCOPE is not None and batch is not None:
-                try:
-                    _semgrep_warning_path(row.get("path"), batch)
-                except SemgrepAnalysisError as exc:
-                    raise SemgrepAnalysisError("Semgrep finding path is outside the verified batch") from exc
-            findings.append({"check_id": redact(row.get("check_id", "")),
-                             "path": redact(row.get("path", "")),
-                             "start": {"line": line},
-                             "extra": {"severity": row["extra"].get("severity"),
-                                       "message": "Static-analysis match; inspect rule and source privately"}})
-        return {"results": findings, "analysis_warnings": warnings}
-    if name == "osv":
-        if not isinstance(data, dict) or not isinstance(data.get("results"), list):
-            raise ValueError("OSV results array is missing")
-        if data.get("errors"):
-            raise ValueError("OSV reported dependency analysis errors")
-        groups = []
-        for group in data["results"]:
-            if not isinstance(group, dict) or not isinstance(group.get("packages", []), list):
-                raise ValueError("OSV source group has an unexpected structure")
-            packages = []
-            for package in group.get("packages", []):
-                if not isinstance(package, dict) or not isinstance(package.get("vulnerabilities", []), list):
-                    raise ValueError("OSV package has an unexpected structure")
-                vulnerabilities = []
-                for vuln in package.get("vulnerabilities", []):
-                    if not isinstance(vuln, dict):
-                        raise ValueError("OSV advisory has an unexpected structure")
-                    fixed = sorted({redact(event["fixed"]) for affected in vuln.get("affected", []) if isinstance(affected, dict) for range_row in affected.get("ranges", []) if isinstance(range_row, dict) for event in range_row.get("events", []) if isinstance(event, dict) and event.get("fixed")})
-                    declared_severity = (vuln.get("database_specific") or {}).get("severity") or vuln.get("severity")
-                    vulnerabilities.append({"id": redact(vuln.get("id", "")), "severity": declared_severity if isinstance(declared_severity, str) else "unknown", "fixed_versions": fixed})
-                info = package.get("package") or {}
-                packages.append({"package": {"name": redact(info.get("name", "")), "version": redact(info.get("version", "")), "ecosystem": redact(info.get("ecosystem") or "unknown")}, "vulnerabilities": vulnerabilities})
-            source = group.get("source") or {}
-            if not isinstance(source, dict):
-                raise ValueError("OSV source metadata is invalid")
-            source_path = source.get("path", "")
-            if SCOPE is not None and batch is not None:
-                from standalone_scope import osv_lockfile_argument
-                if not isinstance(source_path, str) or not source_path or any(ord(c) < 32 or ord(c) == 127 for c in source_path):
-                    raise ValueError("OSV source path is missing or invalid")
-                path = Path(source_path)
-                absolute = path if path.is_absolute() else _scan_root() / path
-                if (".." in path.parts or not absolute.is_relative_to(_scan_root())
-                        or osv_lockfile_argument(absolute) not in batch):
-                    raise ValueError("OSV source path is outside the verified batch")
-                try:
-                    verified = absolute.resolve(strict=True) == absolute and absolute.is_file()
-                except (OSError, RuntimeError, ValueError):
-                    verified = False
-                if not verified:
-                    raise ValueError("OSV source path is not a verified regular file")
-            groups.append({"source": {"path": redact(source_path)}, "packages": packages})
-        return {"results": groups}
-    if name == "zizmor":
-        rows = data.get("findings") if isinstance(data, dict) else data
-        if not isinstance(rows, list):
-            raise ValueError("Zizmor findings array is missing")
-        result = []
-        for row in rows:
-            if not isinstance(row, dict):
-                raise ValueError("Zizmor finding has an unexpected structure")
-            location = next((item for item in row.get("locations", []) if isinstance(item, dict)), {})
-            path = (((location.get("symbolic") or {}).get("key") or {}).get("Local") or {}).get("verbatim_path", "")
-            point = (((location.get("concrete") or {}).get("location") or {}).get("start_point") or {})
-            line = point.get("row") + 1 if isinstance(point.get("row"), int) else ""
-            result.append({"ident": redact(row.get("ident", "")), "severity": (row.get("determinations") or {}).get("severity", "unknown"), "confidence": (row.get("determinations") or {}).get("confidence", "unknown"), "path": redact(path), "location": f"{redact(path)}:{line}", "message": redact(row.get("desc", "Workflow finding"))})
-        return result
-    raise ConfigurationError(f"Unsupported scanner: {name}")
+
+def _normalize_semgrep(data: object, *, batch: tuple[str, ...] | None = None) -> object:
+    from security_report import redact, SEMGREP_RECOVERABLE_TYPES
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise ValueError("Semgrep results array is missing")
+    errors = data.get("errors", [])
+    if not isinstance(errors, list):
+        raise ValueError("Semgrep errors array has an unexpected structure")
+    if len(errors) > MAX_SEMGREP_WARNINGS:
+        raise SemgrepAnalysisError("Semgrep warning count exceeds the reviewed limit")
+    warnings = []
+    for error in errors:
+        if not isinstance(error, dict):
+            raise SemgrepAnalysisError("Semgrep contains an unrecognized analysis error")
+        kind = error.get("type")
+        if isinstance(kind, list):
+            kind = kind[0] if kind and isinstance(kind[0], str) else None
+        if (not isinstance(kind, str) or kind not in SEMGREP_RECOVERABLE_TYPES
+                or error.get("level") != "warn" or type(error.get("code")) is not int
+                or error["code"] != 3
+                or (kind == "Syntax error" and (SCOPE is None or batch is None))):
+            # Fail closed for fatal, unknown, or future Semgrep error types.
+            # Never persist the raw error message, which can contain source.
+            raise SemgrepAnalysisError("Semgrep contains a non-partial analysis error")
+        path = _semgrep_warning_path(error.get("path"), batch)
+        spans = error.get("spans", [])
+        if not isinstance(spans, list):
+            raise SemgrepAnalysisError("Semgrep partial-analysis warning metadata is malformed")
+        lines = []
+        positions = []
+        if "start" in error:
+            positions.append(error["start"])
+        for span in spans:
+            if not isinstance(span, dict) or not isinstance(span.get("start"), dict):
+                raise SemgrepAnalysisError("Semgrep partial-analysis warning span is malformed")
+            positions.append(span["start"])
+        for pos in positions:
+            if not isinstance(pos, dict) or type(pos.get("line")) is not int or not 0 < pos["line"] <= 100_000_000:
+                raise SemgrepAnalysisError("Semgrep partial-analysis warning position is malformed")
+            if len(lines) < 20:
+                lines.append(pos["line"])
+        warnings.append({"type": kind, "level": "warn", "code": 3,
+                         "path": redact(path), "lines": sorted(set(lines))})
+    findings = []
+    for row in data["results"]:
+        if not isinstance(row, dict) or not isinstance(row.get("extra"), dict) or not isinstance(row.get("start"), dict):
+            raise ValueError("Semgrep finding has an unexpected structure")
+        line = row["start"].get("line")
+        if type(line) is not int or line < 1:
+            raise ValueError("Semgrep finding location is invalid")
+        if SCOPE is not None and batch is not None:
+            try:
+                _semgrep_warning_path(row.get("path"), batch)
+            except SemgrepAnalysisError as exc:
+                raise SemgrepAnalysisError("Semgrep finding path is outside the verified batch") from exc
+        findings.append({"check_id": redact(row.get("check_id", "")),
+                         "path": redact(row.get("path", "")),
+                         "start": {"line": line},
+                         "extra": {"severity": row["extra"].get("severity"),
+                                   "message": "Static-analysis match; inspect rule and source privately"}})
+    return {"results": findings, "analysis_warnings": warnings}
+
+
+def _normalize_osv(data: object, *, batch: tuple[str, ...] | None = None) -> object:
+    from security_report import redact
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise ValueError("OSV results array is missing")
+    if data.get("errors"):
+        raise ValueError("OSV reported dependency analysis errors")
+    groups = []
+    for group in data["results"]:
+        if not isinstance(group, dict) or not isinstance(group.get("packages", []), list):
+            raise ValueError("OSV source group has an unexpected structure")
+        packages = []
+        for package in group.get("packages", []):
+            if not isinstance(package, dict) or not isinstance(package.get("vulnerabilities", []), list):
+                raise ValueError("OSV package has an unexpected structure")
+            vulnerabilities = []
+            for vuln in package.get("vulnerabilities", []):
+                if not isinstance(vuln, dict):
+                    raise ValueError("OSV advisory has an unexpected structure")
+                fixed = sorted({redact(event["fixed"]) for affected in vuln.get("affected", []) if isinstance(affected, dict) for range_row in affected.get("ranges", []) if isinstance(range_row, dict) for event in range_row.get("events", []) if isinstance(event, dict) and event.get("fixed")})
+                declared_severity = (vuln.get("database_specific") or {}).get("severity") or vuln.get("severity")
+                vulnerabilities.append({"id": redact(vuln.get("id", "")), "severity": declared_severity if isinstance(declared_severity, str) else "unknown", "fixed_versions": fixed})
+            info = package.get("package") or {}
+            packages.append({"package": {"name": redact(info.get("name", "")), "version": redact(info.get("version", "")), "ecosystem": redact(info.get("ecosystem") or "unknown")}, "vulnerabilities": vulnerabilities})
+        source = group.get("source") or {}
+        if not isinstance(source, dict):
+            raise ValueError("OSV source metadata is invalid")
+        source_path = source.get("path", "")
+        if SCOPE is not None and batch is not None:
+            from standalone_scope import osv_lockfile_argument
+            if not isinstance(source_path, str) or not source_path or any(ord(c) < 32 or ord(c) == 127 for c in source_path):
+                raise ValueError("OSV source path is missing or invalid")
+            path = Path(source_path)
+            absolute = path if path.is_absolute() else _scan_root() / path
+            if (".." in path.parts or not absolute.is_relative_to(_scan_root())
+                    or osv_lockfile_argument(absolute) not in batch):
+                raise ValueError("OSV source path is outside the verified batch")
+            try:
+                verified = absolute.resolve(strict=True) == absolute and absolute.is_file()
+            except (OSError, RuntimeError, ValueError):
+                verified = False
+            if not verified:
+                raise ValueError("OSV source path is not a verified regular file")
+        groups.append({"source": {"path": redact(source_path)}, "packages": packages})
+    return {"results": groups}
+
+
+def _normalize_zizmor(data: object, *, batch: tuple[str, ...] | None = None) -> object:
+    from security_report import redact
+    rows = data.get("findings") if isinstance(data, dict) else data
+    if not isinstance(rows, list):
+        raise ValueError("Zizmor findings array is missing")
+    result = []
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("Zizmor finding has an unexpected structure")
+        location = next((item for item in row.get("locations", []) if isinstance(item, dict)), {})
+        path = (((location.get("symbolic") or {}).get("key") or {}).get("Local") or {}).get("verbatim_path", "")
+        point = (((location.get("concrete") or {}).get("location") or {}).get("start_point") or {})
+        line = point.get("row") + 1 if isinstance(point.get("row"), int) else ""
+        result.append({"ident": redact(row.get("ident", "")), "severity": (row.get("determinations") or {}).get("severity", "unknown"), "confidence": (row.get("determinations") or {}).get("confidence", "unknown"), "path": redact(path), "location": f"{redact(path)}:{line}", "message": redact(row.get("desc", "Workflow finding"))})
+    return result
+
+
+_NORMALIZERS = require_bindings({"semgrep": _normalize_semgrep, "gitleaks": _normalize_gitleaks, "osv": _normalize_osv, "zizmor": _normalize_zizmor}, SCANNERS, stage="native normalization")
+
+
+def _safe_report(name: str, data: object, *, batch: tuple[str, ...] | None = None) -> object:
+    """Dispatch only reviewed native normalizers; preserve existing redaction."""
+    if name not in _NORMALIZERS:
+        raise ConfigurationError(f"Unsupported scanner: {name}")
+    return _NORMALIZERS[name](data, batch=batch)
 
 
 def _verify_scoped_symlinks(paths: tuple[str, ...]) -> None:
@@ -1041,7 +1068,10 @@ def _scanner_command(name: str, *, historical: bool = False, comprehensive: bool
 
 def _standalone_command(name: str, *, historical: bool = False) -> tuple[list[str], Path]:
     """Reuse pinned scanner CLI contracts against discovered project inputs."""
-    output = REPORTS / name / ("history.json" if historical else "results.json")
+    check = CHECKS.get(f"{name}-history" if historical else name)
+    if check is None or check.scanner != name or name not in _COMMANDS:
+        raise ConfigurationError("Unsupported scanner/check combination")
+    output = REPORTS / check.report
     if historical:
         state = SCOPE.git_state()
         if state == 'unverified': raise ConfigurationError("Git repository root could not be verified")
@@ -1055,19 +1085,32 @@ def _standalone_command(name: str, *, historical: bool = False) -> tuple[list[st
             if assessment['state'] != 'not_applicable':
                 raise ConfigurationError(assessment['reason'])
             raise NotApplicable(assessment['reason'])
-    if name == "semgrep":
-        # Scope.targets supplies the same reviewed source candidates as fingerprinting.
-        return ["semgrep", "scan", "--config", str(_standalone_configs(name)[0]), "--metrics", "off", "--json", "--output", str(output), "--no-git-ignore", *[str(p) for p in targets]], output
-    if name == "gitleaks":
-        root = SCOPE.root if historical else SCOPE.gitleaks_root()
-        return ["gitleaks", "git" if historical else "dir", str(root), "--config", str(_standalone_configs(name)[0]), "--baseline-path", str(_standalone_configs(name)[1]), "--max-target-megabytes", "10", "--redact=100", "--report-format", "json", "--report-path", str(output)], output
-    if name == "osv":
-        from standalone_scope import osv_lockfile_argument
-        args = [osv_lockfile_argument(p) for p in targets]
-        return ["osv-scanner", "scan", "source", *args, "--format=json", "--output-file", str(output)], output
-    if name == "zizmor":
-        return ["zizmor", "--format=json-v1", *[str(p) for p in targets]], output
-    raise ConfigurationError("Unsupported scanner")
+    return _COMMANDS[name](targets, output, historical=historical)
+
+
+def _command_semgrep(targets, output: Path, *, historical: bool):
+    name = "semgrep"
+    # Scope.targets supplies the same reviewed source candidates as fingerprinting.
+    return ["semgrep", "scan", "--config", str(_standalone_configs(name)[0]), "--metrics", "off", "--json", "--output", str(output), "--no-git-ignore", *[str(p) for p in targets]], output
+
+
+def _command_gitleaks(targets, output: Path, *, historical: bool):
+    name = "gitleaks"
+    root = SCOPE.root if historical else SCOPE.gitleaks_root()
+    return ["gitleaks", "git" if historical else "dir", str(root), "--config", str(_standalone_configs(name)[0]), "--baseline-path", str(_standalone_configs(name)[1]), "--max-target-megabytes", "10", "--redact=100", "--report-format", "json", "--report-path", str(output)], output
+
+
+def _command_osv(targets, output: Path, *, historical: bool):
+    from standalone_scope import osv_lockfile_argument
+    args = [osv_lockfile_argument(p) for p in targets]
+    return ["osv-scanner", "scan", "source", *args, "--format=json", "--output-file", str(output)], output
+
+
+def _command_zizmor(targets, output: Path, *, historical: bool):
+    return ["zizmor", "--format=json-v1", *[str(p) for p in targets]], output
+
+
+_COMMANDS = require_bindings({"semgrep": _command_semgrep, "gitleaks": _command_gitleaks, "osv": _command_osv, "zizmor": _command_zizmor}, SCANNERS, stage="standalone commands")
 
 
 def _prepare_report_directory(name: str, output: Path) -> None:
@@ -1082,6 +1125,9 @@ def _prepare_report_directory(name: str, output: Path) -> None:
 
 def _run_one(manifest: dict, name: str, *, historical: bool = False, comprehensive: bool = False, profile: str | None = None) -> dict:
     label = f"{name}-history" if historical else name
+    check = CHECKS.get(label)
+    if check is None or check.scanner != name:
+        return {"tool": label, "state": "configuration_error", "exit_code": None, "report": None, "message": "Unsupported scanner/check combination"}
     execution = {}
     diagnostic = "scope_or_configuration"
     if name == "gitleaks" and not historical:
@@ -1176,9 +1222,9 @@ def _run_one(manifest: dict, name: str, *, historical: bool = False, comprehensi
             for batch_index, batch in enumerate(execution_plan.commands, 1):
                 meta["failed_batch"] = batch_index
                 detail = {"index": batch_index, "state": "started"}
-                if SCOPE is not None and name == "semgrep":
-                    detail["candidate_count"] = len(batch) - batch.index("--no-git-ignore") - 1
-                elif SCOPE is not None and name == "osv":
+                if SCOPE is not None and CONTRACTS[name].target_layout == "paths":
+                    detail["candidate_count"] = len(batch) - batch.index(CONTRACTS[name].target_marker) - 1
+                elif SCOPE is not None and CONTRACTS[name].target_layout == "lockfiles":
                     detail["candidate_count"] = sum(arg.startswith("--lockfile=") for arg in batch)
                 meta["batch_details"].append(detail)
                 batch_started = time.monotonic()
@@ -1283,19 +1329,38 @@ def _run_one(manifest: dict, name: str, *, historical: bool = False, comprehensi
 
 
 def _offline_ai() -> dict:
-    # This invokes only SEC-3.0's deterministic standard-library cases.
-    command = [sys.executable, str(SECURITY / "ai" / "offline_cases.py")]
-    if SCOPE is not None:
-        command += ["--output", str(REPORTS / "ai" / "results.json")]
+    from offline_ai_contract import read_bounded, validate_report
+    base = {"tool": "offline-ai", "report": None, "exit_code": None}
+    before = input_fingerprint("offline-ai")
+    if before is None:
+        return {**base, "state": "configuration_error", "message": "Offline fixture fingerprint unavailable"}
     try:
-        output = REPORTS / "ai" / "results.json"
-        if output.is_symlink() or output.parent.is_symlink():
-            raise ConfigurationError("Refusing symlinked offline evidence")
-        output.unlink(missing_ok=True)
-        process = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=60, check=False)
-        return {"tool": "offline-ai", "state": "completed_partial" if SCOPE is not None and process.returncode == 0 and output.exists() else "completed" if process.returncode == 0 and output.exists() else "scanner_error", "exit_code": process.returncode, "report": str(output.relative_to(ROOT)) if output.exists() else None, "input_fingerprint": input_fingerprint("offline-ai") if output.exists() else None}
+        # Use an isolated stdlib interpreter, an empty environment, and a
+        # private cwd. The worker receives no project path or provider keys.
+        with tempfile.TemporaryDirectory(prefix="sentinel-offline-ai-") as directory:
+            temp = Path(directory).resolve()
+            output = temp / "results.json"
+            command = [sys.executable, "-I", "-S", "-B", str(SECURITY / "ai/offline_cases.py"), "--output", str(output)]
+            code = _execute_scanner(command, temp / "stdout", temp / "stderr", 60, cwd=temp, environment={})
+            if code not in (0, 1):
+                return {**base, "state": "scanner_error", "exit_code": code, "message": "Offline reference execution failed"}
+            data = read_bounded(output)
+            summary = validate_report(data)
+            if code != int(summary["reference_failed"] > 0):
+                raise ValueError("Offline reference exit/result mismatch")
+            if input_fingerprint("offline-ai") != before:
+                return {**base, "state": "scanner_error", "exit_code": code, "fingerprint_issue": "inputs_changed_during_scan"}
+            destination = REPORTS / "ai/results.json"
+            _write_private_json(destination, data)
+            return {**base, "state": "completed_partial", "exit_code": code,
+                    "report": str(destination.relative_to(ROOT)), "input_fingerprint": before,
+                    "finding_count": 0, "offline_reference": summary}
     except subprocess.TimeoutExpired:
-        return {"tool": "offline-ai", "state": "timeout", "exit_code": None, "report": None}
+        return {**base, "state": "timeout"}
+    except KeyboardInterrupt:
+        return {**base, "state": "cancelled"}
+    except (OSError, ValueError, TypeError, RecursionError):
+        return {**base, "state": "scanner_error", "message": "Offline reference evidence rejected"}
 
 
 def run_optional_tool(name: str, replacements: dict[str, str], *, timeout_override: int | None = None) -> int:
@@ -1389,7 +1454,7 @@ def _run_selected_mode(mode: str, *, profile: str | None) -> int:
     REPORTS.mkdir(parents=True, exist_ok=True)
     REPORTS.chmod(0o700)
     try:
-        manifest = load_manifest()
+        manifest = load_manifest() if mode != "ai" else None
     except (OSError, ValueError) as exc:
         print(f"SEC-3.1 configuration error: {exc}", file=sys.stderr)
         return 2
@@ -1397,15 +1462,18 @@ def _run_selected_mode(mode: str, *, profile: str | None) -> int:
         raise ConfigurationError(f"Unsupported mode: {mode}")
     results = []
     if mode == "ai":
+        if profile:
+            print("Offline reference checks have no scan profile", file=sys.stderr)
+            return 2
         results = [_offline_ai()]
     else:
         for name in MODES[mode]:
             if results and results[-1]["state"] == "cancelled":
                 results.append({"tool": name, "state": "cancelled", "exit_code": None, "report": None})
             else:
-                results.append(_run_one(manifest, name.removesuffix("-history"), historical=name.endswith("-history"), comprehensive=mode == "full", profile=profile))
+                results.append(_run_one(manifest, CHECKS[name].scanner, historical=CHECKS[name].historical, comprehensive=mode == "full", profile=profile))
     if SCOPE is not None:
-        applicability = SCOPE.applicability()
+        applicability = SCOPE.applicability() if mode != "ai" else {"offline-ai": SCOPE.offline_ai_applicability()}
         for row in results:
             row["applicability"] = {k: v for k, v in applicability[row["tool"]].items() if k not in {"unselected_relevant_paths", "unselected_details", "represented_manifests"}}
     if profile and mode != "ai":

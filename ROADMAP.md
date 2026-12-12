@@ -1,6 +1,6 @@
 # BLACKSMITH SENTINEL — Development roadmap
 
-File purpose: Standalone release milestones and deferred roadmap. Version/date: SENT-STD.3.5A — 2026-12-12. Company: Blacksmith Labs. Owner: Habip.D.
+File purpose: Standalone release milestones and deferred roadmap. Version/date: SENT-STD.3.8 — 2026-12-12. Company: Blacksmith Labs. Owner: Habip.D.
 
 ## Current standalone milestone (toward v0.8.0)
 
@@ -21,24 +21,24 @@ File purpose: Standalone release milestones and deferred roadmap. Version/date: 
 
 | Phase | Scope | Status |
 |---|---|---|
-| SENT-STD.3.1 | Generic project and target discovery | Implemented; focused regression passed; local native acceptance pending |
-| SENT-STD.3.2 | Standardized scanner execution interface | Implemented; focused regression passed; native batch equivalence pending |
+| SENT-STD.3.1 | Generic project and target discovery | Implemented; local project discovery accepted for defined scope |
+| SENT-STD.3.2 | Standardized scanner execution interface | Implemented; operator-reported native batch equivalence accepted |
 | SENT-STD.3.3 | Generic security and code quality rules | Local refinements and inventory implemented; native fixture matching accepted on Semgrep 1.189.0 (operator-reported); provenance review and broader rule pack pending |
 | SENT-STD.3.3A | Native rule validation and test integration | Implemented; native fixture acceptance reported 45/45 assertions, no errors/skips |
-| SENT-STD.3.4 | Scanner applicability and coverage detection | Implemented; focused regression and launcher smoke passed; target-host acceptance pending |
-| SENT-STD.3.5 | Scan scope, exclusions and security boundaries | Implemented; root/backend/frontend discovery accepted; final native integration pending |
+| SENT-STD.3.4 | Scanner applicability and coverage detection | Implemented; operator-reported applicability and selection acceptance passed |
+| SENT-STD.3.5 | Scan scope, exclusions and security boundaries | Closed for defined scope; operator-reported native integration accepted |
 | SENT-STD.3.5A.1 | Native analysis error diagnostics | Operator-reported native diagnostic accepted |
 | SENT-STD.3.5A.2 | Recoverable vs. fatal Semgrep analysis errors | Operator-reported native recovery accepted (3/3 batches; 31 findings; partial coverage) |
-| SENT-STD.3.5A.3 | Broader multi-batch execution resilience | Implemented; 3.5A.2 continuation reused; native batch equivalence harness pending |
-| SENT-STD.3.5A.4 | OSV manifest and lockfile selection | Implemented; native OSV acceptance pending |
-| SENT-STD.3.5A.5 | Gitleaks exclusion transparency | Implemented; native exclusion marker acceptance pending |
-| SENT-STD.3.5A.6 | Generated test-report recognition | Implemented; discovery smoke passed; native integration pending |
+| SENT-STD.3.5A.3 | Broader multi-batch execution resilience | Closed for defined scope; native harness accepted |
+| SENT-STD.3.5A.4 | OSV manifest and lockfile selection | Closed for defined scope; native requirements invocation accepted |
+| SENT-STD.3.5A.5 | Gitleaks exclusion transparency | Closed for defined scope; native marker controls accepted |
+| SENT-STD.3.5A.6 | Generated test-report recognition | Closed for defined scope; native generated-artifact correction accepted |
 | SENT-STD.3.5A.7 | Finding context classification | Implemented; report integration tests passed |
 | SENT-STD.3.5A.8 | Consistent applicability presentation | Implemented; preview and discovery regression passed |
-| SENT-STD.3.5A.9 | Native integration and regression acceptance | 295 focused tests / 24 groups passed; native harness provided, approved target-host execution pending |
-| SENT-STD.3.6 | Offline AI security checks generalization | Next after corrective scope acceptance |
-| SENT-STD.3.7 | Extensible scanner integration architecture | Pending |
-| SENT-STD.3.8 | Functional parity, integration and regression validation | Pending |
+| SENT-STD.3.5A.9 | Native integration and regression acceptance | Closed for defined scope; 295 focused tests and operator-reported native harness accepted |
+| SENT-STD.3.6 | Offline AI security checks generalization | Closed for defined reference scope; 307 focused tests and operator-reported 20/20 local controls passed; target application remains unverified |
+| SENT-STD.3.7 | Extensible scanner integration architecture | Closed for defined scope; operator-reported native checks and 12/12 release-update tests passed |
+| SENT-STD.3.8 | Functional parity, integration and regression validation | Implementation complete; operator-reported native parity matched all four scanners and 184 finding IDs; target-host regression 337/389 accepted (33/35 groups); 3.8A portability correction pending final target-host full rerun |
 | SENT-STD.3.9 | Source inventory and actual scan coverage verification | Mandatory release gate; candidate discovery is not execution evidence |
 | SENT-STD.3.10 | Native security detection effectiveness benchmark | Mandatory release gate |
 

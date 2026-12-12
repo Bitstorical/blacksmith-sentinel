@@ -1,5 +1,5 @@
 """File purpose: Project-bound discovery and scanner scope adapter.
-Version/date: SENT-STD.3.5A / 2026-12-12
+Version/date: SENT-STD.3.7 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -17,6 +17,8 @@ from collections import Counter
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+
+from sentinel.scanners import SCANNERS, REGISTRY, require_bindings
 
 # Reserved runtime/cache conventions; prune before examining descendants.
 SKIP_DIRS = {'.git', 'node_modules', '.venv', 'venv', '__pycache__', '.cache', '.sentinel',
@@ -288,30 +290,42 @@ class Scope:
         roots = [self.root / p for p in self.profile[name]]
         return [p for p in files if any(p == r or p.is_relative_to(r) for r in roots)]
 
-    def _selection_reason(self, name: str, p: Path) -> str | None:
-        if name == 'gitleaks':
-            try:
-                if p.lstat().st_size > GITLEAKS_MAX_BYTES:
-                    return 'exceeds_gitleaks_10MB_limit'
-            except OSError:
-                return 'input_unavailable'
-            return None
-        if self.classification(p) == 'generated_artifact':
-            return 'generated_artifact_not_selected_for_' + name
-        if name == 'semgrep' and p.suffix.lower() not in SEMGREP_SUFFIXES:
-            return 'source_extension_outside_adapter'
-        if name == 'osv' and p.name not in LOCK_NAMES and not is_requirements_variant(p):
+    def _select_gitleaks(self, p: Path) -> str | None:
+        try:
+            if p.lstat().st_size > GITLEAKS_MAX_BYTES:
+                return 'exceeds_gitleaks_10MB_limit'
+        except OSError:
+            return 'input_unavailable'
+        return None
+
+    def _select_semgrep(self, p: Path) -> str | None:
+        return 'source_extension_outside_adapter' if p.suffix.lower() not in SEMGREP_SUFFIXES else None
+
+    def _select_osv(self, p: Path) -> str | None:
+        if p.name not in LOCK_NAMES and not is_requirements_variant(p):
             if p.name in {'Dockerfile', 'Containerfile'}:
                 return 'container_assessment_not_enabled'
             return 'manifest_format_not_selected_by_current_adapter'
-        if name == 'zizmor' and not (p.parent == self.root / '.github' / 'workflows' and p.suffix in {'.yml', '.yaml'}):
+        return None
+
+    def _select_zizmor(self, p: Path) -> str | None:
+        if not (p.parent == self.root / '.github' / 'workflows' and p.suffix in {'.yml', '.yaml'}):
             return 'workflow_outside_selected_root_workflow_directory'
         return None
+
+    def _selection_reason(self, name: str, p: Path) -> str | None:
+        if name not in _SELECTION_POLICIES:
+            raise ScopeError("Unsupported scanner identity")
+        if not REGISTRY[name].include_generated and self.classification(p) == 'generated_artifact':
+            return 'generated_artifact_not_selected_for_' + name
+        return _SELECTION_POLICIES[name](self, p)
 
     def _targets(self, name: str, files):
         return [p for p in self._profile_files(name, files) if self._selection_reason(name, p) is None]
 
     def targets(self, name: str):
+        if name not in REGISTRY:
+            raise ScopeError("Unsupported scanner identity")
         return self._targets(name, self.files())
 
     def git_context(self):
@@ -344,6 +358,12 @@ class Scope:
     def is_workflow(p):
         return p.parent.name == 'workflows' and p.parent.parent.name == '.github' and p.suffix in {'.yml', '.yaml'}
 
+    @staticmethod
+    def offline_ai_applicability():
+        return {'state': 'independent', 'reason': 'Optional synthetic reference controls; target application not assessed',
+                'required': False, 'role': 'optional', 'readiness': 'not_checked', 'candidate_count': None,
+                'actual_coverage': 'not_measured', 'applicability': 'independent', 'selection': 'not_selected'}
+
     def applicability(self, inventory=None, *, git_state=None):
         """Classify current scoped inputs; no scanner invocation or coverage claim.
 
@@ -358,7 +378,7 @@ class Scope:
         except RuleInventoryError:
             rules = None
         rows = {}
-        for name in ('semgrep', 'gitleaks', 'osv', 'zizmor'):
+        for name in SCANNERS:
             scoped = self._profile_files(name, inventory.files)
             candidates = self._targets(name, inventory.files)
             selected = set(candidates)
@@ -423,8 +443,7 @@ class Scope:
         # Repository history is independent of working-tree inventory.
         rows['gitleaks-history'] = {'state': state, 'reason': 'Containing repository detected; select its root explicitly for repository-wide history' if state == 'conditional' else 'Git history requires an explicitly selected verified repository root',
                                     'required': False, 'role': 'optional', 'readiness': 'not_checked', 'candidate_count': None, 'actual_coverage': 'not_measured', 'applicability': state, 'selection': 'not_selected'}
-        rows['offline-ai'] = {'state': 'independent', 'reason': 'Optional synthetic fixtures; not target application coverage',
-                              'required': False, 'role': 'optional', 'readiness': 'not_checked', 'candidate_count': None, 'actual_coverage': 'not_measured', 'applicability': 'independent', 'selection': 'not_selected'}
+        rows['offline-ai'] = self.offline_ai_applicability()
         return rows
 
     def summary(self) -> dict:
@@ -436,7 +455,7 @@ class Scope:
         languages = Counter(LANGUAGES[p.suffix.lower()] for p in inventory.files if p.suffix.lower() in LANGUAGES)
         manifests = [p for p in inventory.files if self.is_manifest(p)]
         workflows = [p for p in inventory.files if self.is_workflow(p)]
-        targets = {name: paths(self._targets(name, inventory.files)) for name in ('semgrep', 'gitleaks', 'osv', 'zizmor')}
+        targets = {name: paths(self._targets(name, inventory.files)) for name in SCANNERS}
         git_state, git_root = self.git_context()
         osv_scoped = set(self._profile_files('osv', inventory.files))
         osv_selected = set(self._targets('osv', inventory.files))
@@ -457,7 +476,7 @@ class Scope:
                 'scope_revision': SCOPE_REVISION, 'file_classification': dict(sorted(Counter(self.classification(p) for p in inventory.files).items())),
                 'file_classifications': {rel(p): self.classification(p) for p in inventory.files},
                 'manifest_details': [manifest_detail(p) for p in manifests],
-                'scanner_policy_exclusions': {name: [{'path': rel(p), 'reason': self._selection_reason(name, p)} for p in self._profile_files(name, inventory.files) if self.classification(p) == 'generated_artifact' and self._selection_reason(name, p)] for name in ('semgrep','osv','zizmor')},
+                'scanner_policy_exclusions': {name: [{'path': rel(p), 'reason': self._selection_reason(name, p)} for p in self._profile_files(name, inventory.files) if self.classification(p) == 'generated_artifact' and self._selection_reason(name, p)] for name in SCANNERS if not REGISTRY[name].include_generated},
                 'discovered_files': len(inventory.files), 'languages': dict(sorted(languages.items())),
                 'files': paths(inventory.files), 'manifests': paths(manifests), 'workflow_candidates': paths(workflows),
                 'scanner_candidates': targets, 'applicability': self.applicability(inventory, git_state=git_state),
@@ -559,3 +578,9 @@ class Scope:
             after=path.lstat()
             if (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)!=(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns): raise ScopeError('Input changed during scan')
         return digest.hexdigest()
+
+
+_SELECTION_POLICIES = require_bindings({
+    'semgrep': Scope._select_semgrep, 'gitleaks': Scope._select_gitleaks,
+    'osv': Scope._select_osv, 'zizmor': Scope._select_zizmor,
+}, SCANNERS, stage="scope selection")

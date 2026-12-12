@@ -1,5 +1,5 @@
 """File purpose: Direct headless CLI matching Blacksmith Sentinel console operations.
-Version/date: SENT-STD.3.5 / 2026-12-12
+Version/date: SENT-STD.3.7 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 from sentinel import NAMES, PROFILES, SCANNERS, SINGLE_CHECKS, __version__
 from sentinel.config import Paths, ProjectPathError
-from sentinel.scanners import NATIVE_SCANNERS, REGISTRY, label
+from sentinel.scanners import NATIVE_SCANNERS, REGISTRY, label, scanner_inventory
 from sentinel.targets import load_profiles, resolve_profile
 from sentinel.formatting import confirm, header, section, status, table
 from sentinel.services.engine import SecurityService
@@ -98,7 +98,8 @@ updates, background jobs or production access is built into Sentinel.
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
     sub.add_parser("help", help="Show complete command reference")
     sub.add_parser("paths", help="Show independent installation and project paths (no scan)")
-    sub.add_parser("scanners", help="Show scanner providers and intelligence sources (offline)")
+    catalogue = sub.add_parser("scanners", help="Show reviewed scanner capabilities and providers (offline)")
+    catalogue.add_argument("--json", action="store_true", help="Print reviewed capability inventory, not readiness")
     rules = sub.add_parser("rules", help="Inspect and validate bundled local rules")
     rule_sub = rules.add_subparsers(dest="rules_action", required=True)
     ri = rule_sub.add_parser("inspect", help="List local rules, languages and limitations")
@@ -294,16 +295,16 @@ def run_scan(paths: Paths, target: str, *, yes: bool, no_interactive: bool, prof
     print(f"Scan target: {paths.target_display}")
     print(f"Selected: {NAMES[target]}")
     if profile:
-        selected = resolve_profile(paths.scan_root, profile)
         if target == "ai":
             print("Offline AI checks are independent of source-code profiles", file=sys.stderr)
             return 2
+        selected = resolve_profile(paths.scan_root, profile)
         print(f"Scan profile: {profile} — {selected['description']}")
         for scanner, roots in selected["targets"].items():
             print(f"  {label(scanner)}: {', '.join(roots)}")
         print("  gitleaks-history (if selected): entire repository Git history")
     else:
-        print("Scan profile: project-default (discovered project inputs)" if paths.standalone else "Scan profile: legacy-default")
+        print("Scope: bundled synthetic references only; selected project is report context" if target == "ai" else "Scan profile: project-default (discovered project inputs)" if paths.standalone else "Scan profile: legacy-default")
     if paths.standalone and target != "ai":
         from security.scripts.standalone_scope import Scope
         scope = Scope(paths.scan_root, paths.root, paths.profile_reports(profile))
@@ -323,7 +324,7 @@ def run_scan(paths: Paths, target: str, *, yes: bool, no_interactive: bool, prof
     elif target == "full":
         print("Selected checks: " + ", ".join(label(key) for key in SINGLE_CHECKS))
     else:
-        print(f"Selected check: {label(target)}." if target != "ai" else "Will run only deterministic offline AI fixtures.")
+        print(f"Selected check: {label(target)}." if target != "ai" else "Will run deterministic synthetic reference controls; no model or target application execution.")
     if paths.standalone and target in {"quick", "full", "osv"}:
         print("Dependency advisory lookup may transmit package/version metadata to advisory services. Reports remain local.")
     if (paths.standalone or target in {"quick", "full", "gitleaks-history"}) and not _approve("Start this broader security check?", yes=yes, no_interactive=no_interactive):
@@ -346,12 +347,20 @@ def run_scan(paths: Paths, target: str, *, yes: bool, no_interactive: bool, prof
                     location = warning.get("path", "unknown")
                     lines = ",".join(str(line) for line in warning.get("lines", [])[:20])
                     print(f"  {warning.get('type', 'PartialParsing')}: {location}" + (f":{lines}" if lines else ""))
+            if target == "ai":
+                check = summary.get("check_states", {}).get("offline-ai", {})
+                reference = check.get("offline_reference")
+                if reference and check.get("reference_current"):
+                    print(f"Offline reference controls: {reference['controls_passed']}/{reference['controls_total']} passed; {reference['reference_failed']} scenarios failed.")
+                    print(f"Target application NOT ASSESSED; {reference['target_unverified']} boundaries unverified.")
             print("SEC-3.2 summary merges independently recorded checks; stale, failed and missing remain visible.")
     note = safe_diagnostic(result.outcome.captured)
     if note:
         print("SEC-3.x result: " + note)
     if result.state == "not_applicable":
         print("No matching inputs for the selected check; no scanner assessment was performed.")
+    elif target == "ai" and result.state == "completed_partial":
+        print("Reference evidence only; exit 2 preserves unverified application coverage. Review reference results.")
     elif result.outcome.exit_code not in {0, 1}:
         print("Review the project run-status.json and scanner management diagnostics.")
     # Preserve SEC-3.1 semantics: 1=findings, 2=error (independent of successful reporting).
@@ -656,13 +665,17 @@ def show_rule_validation(paths: Paths, *, as_json: bool = False) -> int:
     return 0 if data['state'] == 'passed' else 2
 
 
-def show_scanners() -> int:
+def show_scanners(*, as_json: bool = False) -> int:
+    if as_json:
+        print(json.dumps(scanner_inventory(), indent=2))
+        return 0
     header("BLACKSMITH SENTINEL — SCANNER PROVIDERS")
     for spec in REGISTRY.values():
         print(f"  {spec.label} — {spec.purpose}")
         print(f"    Intelligence: {spec.intelligence}")
         print(f"    Release channel: {spec.release_channel}")
         print(f"    Runtime policy: {spec.runtime_policy}")
+        print(f"    Target layout: {spec.execution.target_layout} | batching: {spec.execution.batch_safe} | advisory network: {spec.network_advisories}")
     print("Provider names identify upstream projects and data sources, not partnerships.")
     return 0
 
@@ -683,7 +696,7 @@ def run(args: argparse.Namespace, paths: Paths | None = None) -> int:
     if command == "paths":
         return show_paths(paths)
     if command == "scanners":
-        return show_scanners()
+        return show_scanners(as_json=getattr(args, "json", False))
     if command == "rules":
         if args.rules_action == "validate":
             return show_rule_validation(paths, as_json=args.json)

@@ -1,5 +1,5 @@
 """File purpose: Bounded, cancellable child execution with terminal-native status.
-Version/date: v0.2.0 / 2026-11-12
+Version/date: SENT-STD.3.6 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -194,7 +194,7 @@ def safe_diagnostic(output: str) -> str:
     """Expose only known SEC runner status lines, never scanner snippets/secrets."""
     accepted = []
     for line in output.splitlines():
-        if re.fullmatch(r"(?:semgrep|gitleaks|gitleaks-history|osv|zizmor|offline-ai): (?:completed|completed_with_findings|scanner_error|configuration_error|disabled|skipped|timeout)", line.strip()):
+        if re.fullmatch(r"(?:semgrep|gitleaks|gitleaks-history|osv|zizmor|offline-ai): (?:completed|completed_with_findings|completed_partial|completed_partial_with_findings|scanner_error|configuration_error|disabled|skipped|timeout|cancelled)", line.strip()):
             accepted.append(line.strip())
         elif line.startswith("Verified scanners installed in "):
             accepted.append("Approved scanner bootstrap completed")

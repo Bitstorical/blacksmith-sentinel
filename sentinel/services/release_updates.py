@@ -1,5 +1,5 @@
 """File purpose: SEC-3.5 publisher-digest review, cached candidates and atomic native-scanner activation.
-Version/date: SENT-INF / 2026-12-04
+Version/date: SENT-STD.3.7 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -27,13 +27,14 @@ from typing import Callable
 
 from sentinel.config import Paths
 from sentinel.services.locking import operation_lock
+from sentinel.scanners import ARTIFACT_SOURCES, NATIVE_SCANNERS
 from sentinel.services.versions import RELEASE_SOURCES, VersionService, _load_runner, _version_tuple
 from sentinel.services.updates import UpdateService, InstallResult
 
 HEX = re.compile(r"[a-f0-9]{64}\Z")
 MAX_BYTES = 200 * 1024 * 1024
 MAX_BINARY = 100 * 1024 * 1024
-NATIVE = ("gitleaks", "osv", "zizmor")
+NATIVE = NATIVE_SCANNERS
 ALLOWED_REDIRECT_HOSTS = frozenset({
     "github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com",
     "github-releases.githubusercontent.com",
@@ -347,7 +348,7 @@ class ReleaseUpdateService:
 
     @staticmethod
     def _official_repo(scanner: str) -> str:
-        return {"gitleaks": "gitleaks/gitleaks", "osv": "google/osv-scanner", "zizmor": "zizmorcore/zizmor"}[scanner]
+        return ARTIFACT_SOURCES[scanner].removeprefix("github.com/").removesuffix("/releases/download/")
 
     def verify(self, scanner: str, *, probe_candidate: bool = True) -> ReleaseResult:
         destination = self._candidate(scanner)

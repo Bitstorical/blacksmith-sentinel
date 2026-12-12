@@ -88,3 +88,41 @@ Available focused run log records 273 passing tests across 23 groups, including 
 - Re-executed launcher discovery smoke on a disposable fixture; generated JavaScript excluded from Semgrep, development requirements selected by OSV, generated JavaScript retained in Gitleaks discovery. No native scans.
 - Native acceptance harness `--yes` was invoked in the development environment and correctly blocked before scanner execution at approved runtime verification (exit 2); no verified native executables available. Native equivalence, Gitleaks pruning, new OSV invocation compatibility and actual target assessment must be accepted on the target host.
 - Existing tests were updated for intentional requirements selection and preservation of prior standalone report on changed input. An initial report fixture lacked required empty policy documents; fixed and final focused run passed. No private target files, rules, approvals or scanner dependencies changed.
+
+## SENT-STD.3.6 validation — 2026-12-12
+
+- 307 focused tests passed (25 groups; 295 previous + 12 new).
+- Real launcher executed against a disposable independent project with 20/20 reference control groups passed, ten application boundaries unverified, exit 2 and successful report generation. No native scanner was required.
+- Tests cover no-network reference evaluation (socket/DNS mocks), strict catalog and evidence validation, legacy gap IDs, operational reference failures, bounded JSON, private output, independent fingerprints, isolated child arguments/environment, changed inputs, timeout, exit mismatch, and actual launcher use.
+- Initial launcher test used a nested installation target and was rejected by existing scope policy. Corrected to a disposable independent target; final regression passed.
+- Operator-reported prior 3.5/3.5A acceptance: approved scanner integrity, 45/45 native rule assertions, Semgrep single/multi-batch equivalence, Gitleaks marker controls, OSV requirements acceptance, all four primary scanners completed without analysis warnings or errors. This closes the defined prior scope, not full file/package coverage.
+- The new reference checks do not execute a target application or model, do not establish real AI boundary enforcement, and do not provide OS-level isolation. Native scanners were not rerun here. macOS launcher acceptance remains pending.
+
+
+## SENT-STD.3.7 validation — 2026-12-12
+
+- 307 established focused regression tests passed, plus 11 new registry/integration tests, 2 package-integrity tests and 4 selected release-update tests (324 completed passing tests total).
+- New tests cover exact immutable handler registration, unknown-manifest rejection, distribution mismatch, history and independent-check boundaries, provider artifact source consistency, retained source-selection and native argument behavior, normalized output contract, CLI JSON and direct runner help without `PYTHONPATH`.
+- Initial test invocation omitted `security/scripts` from the test import path. The rerun with `PYTHONPATH=.:security/scripts` passed. A subsequent full extra release-update group did not finish within the execution limit; four selected release-review/permission tests passed separately. Full release-update regression is not claimed. Package integrity passed separately.
+- Native scope harness invoked with `--yes` and stopped at the approved-runtime guard (`semgrep: configuration_error — approval_or_runtime`) on the development host. No native project assessment, new installation or approval change was performed. Re-run locally before native acceptance.
+- Actual file/package coverage and detection effectiveness remain separate release gates. No test proves OS sandbox isolation.
+
+
+## SENT-STD.3.8 validation — 2026-12-12
+
+- Reviewed the original functional parity audit and current source. All 34 existing test files were executed separately. Initial run: 376 passing cases and two errors in the older incomplete lifecycle fixture. After correcting the isolated installation fixture, all eight lifecycle cases passed. The related offline lifecycle fixture was also updated to copy sibling modules and passed separately. Existing inventory: 378 distinct passing cases.
+- Eleven new parity/harness cases passed in a selected isolated harness run; the registry group also passed (22/22 selected). Distinct total: **389 tests across 35 groups**, no skips in the completed final per-group evidence. Do not double-count reruns.
+- Initial empty-group assertion exposed the interpreter returning a nonzero status for zero tests; harness corrected to explicitly mark zero-test output invalid.
+- Full consolidated harness invocation exceeded the development execution limit and did not produce a completed aggregate. Do not claim a full-harness pass. Selected smoke passed after correction. Local full harness remains pending.
+- Previous target-host evidence for 3.7: operator reported 4/4 scanner integrity, 45/45 native assertions, native equivalence/marker checks, all four primary scanners completed, 20/20 offline reference controls and 12/12 release-update regression. Latest detailed quick-run JSON snapshots not supplied; exact native parity not established.
+- No new actual scanner installation, approved manifest/lock change, native scan, or external service call was intentionally made for 3.8. Synthetic installer fixtures did run. Actual CPU/RAM and file/package coverage were not measured; source coverage and effectiveness remain separate release gates.
+
+
+## SENT-STD.3.8A portability correction — 2026-12-12
+
+- Operator-reported full harness on macOS: 337/389 accepted, 33/35 groups, no skips. Batch group had 13 failures and one error; managed-resolution group had two path-alias failures.
+- Operator-reported archived native parity: all four scanners matched input fingerprints, versions, current evidence, execution signatures and 184 normalized finding identities (zero added/removed). Not actual source coverage.
+- Reproduced the unchanged batch group under a long temporary directory: 13 failures and one error. Corrected fixture derives a single-target budget from actual argv after output redirection and invokes the real planner. The separate rejection tests remain unchanged.
+- Canonicalized fixture root and introduced explicit symlink-alias inputs for CI managed-root checks. Existing executable and receipt verification assertions retained.
+- Corrected groups: 31/31 and 21/21 in direct runs, and 52/52 with the isolated long-path harness, zero skips. The subsequent full development invocation timed out; no new full aggregate claimed.
+- No production changes or native scanner executions. Final macOS full harness acceptance remains pending.

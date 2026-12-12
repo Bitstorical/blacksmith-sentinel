@@ -47,8 +47,13 @@ class LifecycleFixture(unittest.TestCase):
         self.paths = Paths(Path(temp.name).resolve())
         self.paths.security.joinpath('configs/semgrep').mkdir(parents=True)
         self.paths.security.joinpath('scripts').mkdir()
-        for name in ('security_runner.py', 'scanner_bootstrap.py', 'semgrep_lock.py'):
-            shutil.copy2(ROOT / 'security/scripts' / name, self.paths.security / 'scripts' / name)
+        # The standalone runner imports the canonical scanner registry and
+        # sibling adapters. Exercise a complete isolated installation, not
+        # a pre-registry three-script subset that fails before bootstrap.
+        shutil.copytree(ROOT / 'sentinel', self.paths.root / 'sentinel',
+                        ignore=shutil.ignore_patterns('__pycache__', 'tests'))
+        for source in (ROOT / 'security/scripts').glob('*.py'):
+            shutil.copy2(source, self.paths.security / 'scripts' / source.name)
         self.paths.tool_bin.mkdir(parents=True)
 
 

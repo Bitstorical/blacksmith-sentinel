@@ -1,5 +1,5 @@
 """File purpose: Standard execution contract and multi-batch integration regression.
-Version/date: SENT-STD.3.2 / 2026-12-12
+Version/date: SENT-STD.3.8A / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 """
@@ -105,8 +105,35 @@ class RunnerBatchTests(unittest.TestCase):
                   patch.object(runner.subprocess,'run',return_value=subprocess.CompletedProcess([],0,'1.0','')),
                   patch.object(runner,'semgrep_runtime_env',return_value={}),
                   patch.object(runner,'_scanner_env',return_value={})]: self.stack.enter_context(p)
-        # Force each source into a separate batch without relying on OS limits.
-        self.stack.enter_context(patch.object(contract,'argument_budget',return_value=550))
+        # Force single-target batches using the actual redirected argv. A fixed
+        # byte limit depends on TMPDIR length, config paths and pointer width.
+        # Keep the real planner and its byte accounting; only mock its budget.
+        real_plan = contract.plan
+
+        def single_target_plan(name, command, environment, *, standalone):
+            if name == 'semgrep':
+                split = command.index('--no-git-ignore') + 1
+                fixed, targets = command[:split], command[split:]
+            elif name == 'osv':
+                targets = [arg for arg in command if arg.startswith('--lockfile=')]
+                fixed = [arg for arg in command if not arg.startswith('--lockfile=')]
+            else:
+                self.fail('Unexpected scanner in batch fixture: ' + name)
+            self.assertTrue(targets)
+            fixed_cost = sum(map(contract._cost, fixed))
+            costs = sorted(map(contract._cost, targets))
+            budget = fixed_cost + costs[-1]
+            if len(costs) > 1:
+                self.assertGreater(fixed_cost + costs[0] + costs[1], budget,
+                                   'Fixture must fit one target but not two')
+            with patch.object(contract, 'argument_budget', return_value=budget):
+                planned = real_plan(name, command, environment, standalone=standalone)
+            self.assertEqual(len(planned.commands), len(targets))
+            self.assertTrue(all(sum(map(contract._cost, batch)) <= budget
+                                for batch in planned.commands))
+            return planned
+
+        self.stack.enter_context(patch.object(contract, 'plan', side_effect=single_target_plan))
         self.seen=[]; self.timeouts=[]
 
     def semgrep_fake(self, argv, stdout, stderr, timeout):
@@ -214,7 +241,7 @@ class RunnerBatchTests(unittest.TestCase):
                                    'path': Path(argv[-1]).name, 'message': 'DO_NOT_RETAIN_RAW'}]
                 raw.write_text(json.dumps(data))
             return rc
-        with patch.object(contract, 'argument_budget', return_value=450), patch.object(runner, '_execute_scanner', side_effect=warn):
+        with patch.object(runner, '_execute_scanner', side_effect=warn):
             row = runner._run_one({}, 'semgrep')
         self.assertEqual(row['state'], 'completed_partial_with_findings', row)
         self.assertEqual(row['execution']['batches_completed'], row['execution']['batches_planned'])

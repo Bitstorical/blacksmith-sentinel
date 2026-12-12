@@ -1,0 +1,297 @@
+{
+  "schema": "sentinel-standalone-regression-v1",
+  "state": "incomplete",
+  "scope": "full",
+  "groups": 35,
+  "groups_passed": 33,
+  "tests_passed": 337,
+  "tests_recorded": 389,
+  "tests_skipped": 0,
+  "elapsed_seconds": 26.145,
+  "native_scanner_acceptance": "not_run",
+  "actual_source_coverage": "not_measured",
+  "results": [
+    {
+      "group": "security/tests/test_generic_discovery.py",
+      "state": "passed",
+      "tests": 9,
+      "skipped": 0,
+      "passed": 9,
+      "seconds": 0.185
+    },
+    {
+      "group": "security/tests/test_native_rule_validation.py",
+      "state": "passed",
+      "tests": 18,
+      "skipped": 0,
+      "passed": 18,
+      "seconds": 0.275
+    },
+    {
+      "group": "security/tests/test_offline_ai_generalization.py",
+      "state": "passed",
+      "tests": 12,
+      "skipped": 0,
+      "passed": 12,
+      "seconds": 0.552
+    },
+    {
+      "group": "security/tests/test_release_cache.py",
+      "state": "passed",
+      "tests": 3,
+      "skipped": 0,
+      "passed": 3,
+      "seconds": 0.104
+    },
+    {
+      "group": "security/tests/test_rule_inventory.py",
+      "state": "passed",
+      "tests": 8,
+      "skipped": 0,
+      "passed": 8,
+      "seconds": 0.148
+    },
+    {
+      "group": "security/tests/test_scan_targets.py",
+      "state": "passed",
+      "tests": 14,
+      "skipped": 0,
+      "passed": 14,
+      "seconds": 0.547
+    },
+    {
+      "group": "security/tests/test_scanner_applicability.py",
+      "state": "passed",
+      "tests": 18,
+      "skipped": 0,
+      "passed": 18,
+      "seconds": 0.289
+    },
+    {
+      "group": "security/tests/test_scanner_execution.py",
+      "state": "failed",
+      "tests": 31,
+      "skipped": 0,
+      "passed": 0,
+      "seconds": 0.334,
+      "diagnostic": "+ partial\n\n\n======================================================================\nFAIL: test_syntax_warning_with_no_findings_is_partial (test_scanner_execution.RunnerBatchTests.test_syntax_warning_with_no_findings_is_partial)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/00/sl5gl6p10q3gfmzj474sbwnc0000gn/T/sentinel-regression-k6lcu5b0/installation/security/tests/test_scanner_execution.py\", line 273, in test_syntax_warning_with_no_findings_is_partial\n    self.assertEqual(row['state'], 'completed_partial', row)\nAssertionError: 'configuration_error' != 'completed_partial'\n- configuration_error\n+ completed_partial\n : {'tool': 'semgrep', 'state': 'configuration_error', 'exit_code': None, 'report': None, 'message': 'A scanner target cannot fit within the argument budget', 'diagnostic': 'scope_or_configuration'}\n\n----------------------------------------------------------------------\nRan 31 tests in 0.248s\n\nFAILED (failures=13, errors=1)\nsemgrep: configuration_error\nsemgrep: completed"
+    },
+    {
+      "group": "security/tests/test_scanner_registry_integration.py",
+      "state": "passed",
+      "tests": 11,
+      "skipped": 0,
+      "passed": 11,
+      "seconds": 0.279
+    },
+    {
+      "group": "security/tests/test_scanner_runtime.py",
+      "state": "passed",
+      "tests": 10,
+      "skipped": 0,
+      "passed": 10,
+      "seconds": 0.202
+    },
+    {
+      "group": "security/tests/test_scope_boundaries.py",
+      "state": "passed",
+      "tests": 23,
+      "skipped": 0,
+      "passed": 23,
+      "seconds": 0.408
+    },
+    {
+      "group": "security/tests/test_scope_completion.py",
+      "state": "passed",
+      "tests": 11,
+      "skipped": 0,
+      "passed": 11,
+      "seconds": 0.158
+    },
+    {
+      "group": "security/tests/test_sec33_gitleaks_provenance.py",
+      "state": "passed",
+      "tests": 16,
+      "skipped": 0,
+      "passed": 16,
+      "seconds": 0.142
+    },
+    {
+      "group": "security/tests/test_sec36_bootstrap.py",
+      "state": "passed",
+      "tests": 11,
+      "skipped": 0,
+      "passed": 11,
+      "seconds": 0.152
+    },
+    {
+      "group": "security/tests/test_security_activation.py",
+      "state": "passed",
+      "tests": 16,
+      "skipped": 0,
+      "passed": 16,
+      "seconds": 0.127
+    },
+    {
+      "group": "security/tests/test_security_configuration.py",
+      "state": "passed",
+      "tests": 4,
+      "skipped": 0,
+      "passed": 4,
+      "seconds": 0.062
+    },
+    {
+      "group": "security/tests/test_security_consolidation.py",
+      "state": "passed",
+      "tests": 5,
+      "skipped": 0,
+      "passed": 5,
+      "seconds": 0.096
+    },
+    {
+      "group": "security/tests/test_security_report.py",
+      "state": "passed",
+      "tests": 9,
+      "skipped": 0,
+      "passed": 9,
+      "seconds": 0.112
+    },
+    {
+      "group": "security/tests/test_security_runner.py",
+      "state": "passed",
+      "tests": 11,
+      "skipped": 0,
+      "passed": 11,
+      "seconds": 0.098
+    },
+    {
+      "group": "security/tests/test_security_semgrep_partial.py",
+      "state": "passed",
+      "tests": 10,
+      "skipped": 0,
+      "passed": 10,
+      "seconds": 0.11
+    },
+    {
+      "group": "security/tests/test_semgrep_lock.py",
+      "state": "passed",
+      "tests": 8,
+      "skipped": 0,
+      "passed": 8,
+      "seconds": 0.085
+    },
+    {
+      "group": "security/tests/test_semgrep_managed_resolution.py",
+      "state": "failed",
+      "tests": 21,
+      "skipped": 0,
+      "passed": 0,
+      "seconds": 0.117,
+      "diagnostic": "  File \"/private/var/folders/00/sl5gl6p10q3gfmzj474sbwnc0000gn/T/sentinel-regression-k6lcu5b0/installation/security/tests/test_semgrep_managed_resolution.py\", line 104, in test_ci_uses_runner_temp_managed_root\n    self.assertEqual(runner._semgrep_install_root(), self.root / \"ci/sec31-tools\")\nAssertionError: PosixPath('/private/var/folders/00/sl5gl6p10q3gfmzj47[71 chars]ols') != PosixPath('/var/folders/00/sl5gl6p10q3gfmzj474sbwnc00[63 chars]ols')\n\n======================================================================\nFAIL: test_native_ci_uses_same_managed_root_as_bootstrap (test_semgrep_managed_resolution.ManagedSemgrepTests.test_native_ci_uses_same_managed_root_as_bootstrap)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/var/folders/00/sl5gl6p10q3gfmzj474sbwnc0000gn/T/sentinel-regression-k6lcu5b0/installation/security/tests/test_semgrep_managed_resolution.py\", line 241, in test_native_ci_uses_same_managed_root_as_bootstrap\n    self.assertEqual(runner._scanner_binary(\"zizmor\", config), str(binary))\nAssertionError: '/private/var/folders/00/sl5gl6p10q3gfmzj47[81 chars]zmor' != '/var/folders/00/sl5gl6p10q3gfmzj474sbwnc00[73 chars]zmor'\n- /private/var/folders/00/sl5gl6p10q3gfmzj474sbwnc0000gn/T/sentinel-regression-k6lcu5b0/tmp/tmp837e6523/ci/sec31-tools/bin/zizmor\n? --------\n+ /var/folders/00/sl5gl6p10q3gfmzj474sbwnc0000gn/T/sentinel-regression-k6lcu5b0/tmp/tmp837e6523/ci/sec31-tools/bin/zizmor\n\n\n----------------------------------------------------------------------\nRan 21 tests in 0.038s\n\nFAILED (failures=2)"
+    },
+    {
+      "group": "security/tests/test_semgrep_remediation.py",
+      "state": "passed",
+      "tests": 15,
+      "skipped": 0,
+      "passed": 15,
+      "seconds": 0.124
+    },
+    {
+      "group": "security/tests/test_sentinel_launcher.py",
+      "state": "passed",
+      "tests": 6,
+      "skipped": 0,
+      "passed": 6,
+      "seconds": 0.349
+    },
+    {
+      "group": "security/tests/test_sentinel_offline_lifecycle.py",
+      "state": "passed",
+      "tests": 1,
+      "skipped": 0,
+      "passed": 1,
+      "seconds": 5.736
+    },
+    {
+      "group": "security/tests/test_standalone_scope.py",
+      "state": "passed",
+      "tests": 6,
+      "skipped": 0,
+      "passed": 6,
+      "seconds": 0.103
+    },
+    {
+      "group": "sentinel/tests/test_internal_lifecycle.py",
+      "state": "passed",
+      "tests": 8,
+      "skipped": 0,
+      "passed": 8,
+      "seconds": 12.693
+    },
+    {
+      "group": "sentinel/tests/test_package_integrity.py",
+      "state": "passed",
+      "tests": 2,
+      "skipped": 0,
+      "passed": 2,
+      "seconds": 0.092
+    },
+    {
+      "group": "sentinel/tests/test_progress.py",
+      "state": "passed",
+      "tests": 3,
+      "skipped": 0,
+      "passed": 3,
+      "seconds": 0.044
+    },
+    {
+      "group": "sentinel/tests/test_release_updates.py",
+      "state": "passed",
+      "tests": 12,
+      "skipped": 0,
+      "passed": 12,
+      "seconds": 0.14
+    },
+    {
+      "group": "sentinel/tests/test_scan_profiles.py",
+      "state": "passed",
+      "tests": 2,
+      "skipped": 0,
+      "passed": 2,
+      "seconds": 0.088
+    },
+    {
+      "group": "sentinel/tests/test_semgrep_partial.py",
+      "state": "passed",
+      "tests": 4,
+      "skipped": 0,
+      "passed": 4,
+      "seconds": 0.107
+    },
+    {
+      "group": "sentinel/tests/test_sentinel.py",
+      "state": "passed",
+      "tests": 24,
+      "skipped": 0,
+      "passed": 24,
+      "seconds": 0.152
+    },
+    {
+      "group": "sentinel/tests/test_standalone_paths.py",
+      "state": "passed",
+      "tests": 16,
+      "skipped": 0,
+      "passed": 16,
+      "seconds": 0.271
+    },
+    {
+      "group": "security/tests/test_functional_parity.py",
+      "state": "passed",
+      "tests": 11,
+      "skipped": 0,
+      "passed": 11,
+      "seconds": 1.601
+    }
+  ]
+}

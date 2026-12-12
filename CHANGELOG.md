@@ -1,5 +1,36 @@
 # Changelog
 
+## SENT-STD.3.8A — 2026-12-12
+
+- Correct synthetic batching budgets using actual redirected argument byte costs, including long temporary and configuration paths. Retain the real execution planner and assert one target per batch.
+- Canonicalize temporary fixture paths and explicitly exercise CI directory aliases for both Python-managed and native scanners.
+- Reproduce the original long-path failure (13 failures, one error); corrected affected groups pass 52/52 in an isolated long-path harness. No production code, rule or approval changes.
+- Operator-reported native assessment parity: all four scanners matched, 184 finding IDs unchanged; final full target-host regression pending.
+
+## SENT-STD.3.8 — 2026-12-12
+
+- Audit standalone functionality against the original parity contract; retain intentional public-distribution boundaries.
+- Correct two legacy lifecycle fixture layouts to include the actual registry and sibling adapter modules. No runtime behavior or approved scanner configuration changed.
+- Add an explicit standalone regression harness using a disposable installation snapshot, bounded group execution and separate missing/skipped/failed results.
+- Add read-only quick-assessment snapshot comparison for current evidence, fingerprints, scanner versions, execution signatures and normalized finding identities.
+- Verify actual launcher project registration, temporary target override, target switching and report/history isolation on two neutral same-named projects.
+- 389 distinct tests passed in separate groups after corrections; consolidated selected smoke (22 tests) passed; full consolidated invocation timed out in development. Native detailed parity and target-host harness acceptance remain pending.
+
+## SENT-STD.3.7 — 2026-12-12
+
+- Consolidate reviewed scanner and check metadata, execution contracts, report locations, scan modes, configuration paths and upstream artifact sources in the existing registry.
+- Bind standalone command builders, scope selection functions and native normalizers explicitly; validate exact handler coverage and retain existing parser and evidence contracts.
+- Reject unsupported scanner identities/history combinations and mismatched manifest distribution contracts.
+- Extend `scanners` with capability information and `--json`; no approval, readiness or coverage claim.
+- Preserve all existing scanner versions, local approvals, rules, scope revision, offline reference behavior, and public product version. Focused validation passed; native parity and full release-update regression acceptance remain open.
+
+## SENT-STD.3.6 — 2026-12-12
+
+- Execute the existing ten offline AI scenarios as synthetic reference controls; separate reference results from unverified application boundaries.
+- Reuse the bounded process adapter with isolated Python startup, empty environment, private output, strict versioned schema and pre/post fingerprint verification. Preserve previous evidence on failed attempts.
+- Preserve legacy report parsing and gap identities; report reference failures as operational gaps, not application vulnerabilities. Optional checks remain separate from static assessment coverage.
+- 307 focused tests passed across 25 groups, including 12 new offline reference and evidence tests. Real launcher smoke passed without native scanners. Target-host verification pending.
+
 ## SENT-STD.3.5A completion — 2026-12-12
 
 - Extend shared batch diagnostics and cancellation, deduplicate exact normalized records and require matching standalone input fingerprints before atomic report-file publication.

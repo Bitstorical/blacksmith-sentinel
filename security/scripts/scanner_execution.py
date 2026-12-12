@@ -1,5 +1,5 @@
 """File purpose: Reviewed scanner execution contracts and bounded argument planning.
-Version/date: SENT-STD.3.5A / 2026-12-12
+Version/date: SENT-STD.3.7 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -12,28 +12,14 @@ import os
 import json
 import struct
 from dataclasses import dataclass
-from types import MappingProxyType
 
 
 class ExecutionPlanError(ValueError):
     pass
 
 
-@dataclass(frozen=True)
-class ExecutionContract:
-    output: str  # reviewed output option, or stdout
-    valid_exit: frozenset[int]
-    target_layout: str  # paths, lockfiles, or single
-    batch_safe: bool = False
+from sentinel.scanners import ExecutionContract, EXECUTION_CONTRACTS as CONTRACTS
 
-
-CONTRACTS = MappingProxyType({
-    'semgrep': ExecutionContract('--output', frozenset({0}), 'paths', True),
-    'gitleaks': ExecutionContract('--report-path', frozenset({0, 1}), 'single'),
-    'osv': ExecutionContract('--output-file', frozenset({0, 1}), 'lockfiles', True),
-    # Keep the entire workflow set together: don't silently reduce cross-file context.
-    'zizmor': ExecutionContract('stdout', frozenset({0, 11, 12, 13, 14}), 'paths'),
-})
 # Conservative maximum including pointer overhead; reserve room for OS bookkeeping.
 MAX_ARG_BYTES = 64 * 1024
 RESERVE_BYTES = 16 * 1024
@@ -86,7 +72,7 @@ def plan(name: str, command: list[str], environment: dict[str, str], *, standalo
     prefix, targets, suffix = list(command), [], []
     count = None
     if standalone and contract.target_layout == 'paths':
-        marker = '--no-git-ignore' if name == 'semgrep' else '--format=json-v1'
+        marker = contract.target_marker
         try:
             split = command.index(marker) + 1
         except ValueError as exc:
@@ -124,7 +110,7 @@ def plan(name: str, command: list[str], environment: dict[str, str], *, standalo
 
 
 def finding_count(name: str, safe: dict | list) -> int:
-    if name == 'osv':
+    if CONTRACTS[name].result_layout == 'packages':
         return sum(len(p.get('vulnerabilities', [])) for g in safe['results'] for p in g.get('packages', []))
     return len(safe['results']) if isinstance(safe, dict) else len(safe)
 
@@ -133,9 +119,9 @@ def merge(name: str, combined: dict | list | None, safe: dict | list) -> dict | 
     """Merge already validated/redacted evidence; preserve per-input results."""
     if combined is None:
         return safe
-    if name in {'semgrep', 'osv'}:
+    if CONTRACTS[name].result_layout in {'results', 'packages'}:
         combined['results'].extend(safe['results'])
-        if name == 'semgrep':
+        if CONTRACTS[name].warnings:
             combined['analysis_warnings'].extend(safe['analysis_warnings'])
     else:
         combined.extend(safe)
@@ -157,14 +143,14 @@ def unique_results(name: str, safe: dict | list) -> dict | list:
                 seen.add(key)
                 result.append(row)
         return result
-    if name not in {'semgrep', 'osv'}:
+    if CONTRACTS[name].result_layout not in {'results', 'packages'}:
         return safe
-    if name == 'osv':
+    if CONTRACTS[name].result_layout == 'packages':
         for group in safe['results']:
             for package in group['packages']:
                 package['vulnerabilities'] = distinct(package['vulnerabilities'])
             group['packages'] = distinct(group['packages'])
     safe['results'] = distinct(safe['results'])
-    if name == 'semgrep':
+    if CONTRACTS[name].warnings:
         safe['analysis_warnings'] = distinct(safe['analysis_warnings'])
     return safe

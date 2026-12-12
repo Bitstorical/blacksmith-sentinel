@@ -1,5 +1,5 @@
 """File purpose: Manual CI bootstrap of approved SEC-3.1 scanner artifacts.
-Version/date: SENT-STD.2.1 / 2026-12-12
+Version/date: SENT-STD.3.7 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -29,11 +29,7 @@ from pathlib import Path
 from security_runner import MANIFEST, MODES, ROOT, ConfigurationError, verified_tool, validate_semgrep_dependency_lock, semgrep_runtime
 
 
-SOURCES = {
-    "gitleaks": "github.com/gitleaks/gitleaks/releases/download/",
-    "osv": "github.com/google/osv-scanner/releases/download/",
-    "zizmor": "github.com/zizmorcore/zizmor/releases/download/",
-}
+from sentinel.scanners import ARTIFACT_SOURCES as SOURCES, CHECKS
 ACTIONS = {"actions/checkout": "3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/upload-artifact": "ea165f8d65b6e75b540449e92b4886f43607fa02"}
 
 
@@ -50,7 +46,7 @@ def preflight(manifest: dict, profile: str) -> list[str]:
         raise ConfigurationError("Unsupported CI profile")
     if any(manifest.get("github_actions", {}).get(name) != revision for name, revision in ACTIONS.items()):
         raise ConfigurationError("CI action references differ from the reviewed immutable pins")
-    names = list(dict.fromkeys(name.removesuffix("-history") for name in MODES[profile]))
+    names = list(dict.fromkeys(CHECKS[name].scanner for name in MODES[profile]))
     for name in names:
         item = verified_tool(manifest, name)
         if name == "semgrep":
