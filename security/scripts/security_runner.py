@@ -1,5 +1,5 @@
 """File purpose: Operator-invoked SEC-3.1 scanner orchestration with fail-closed pins.
-Version/date: v0.5.5 / 2026-12-04
+Version/date: SENT-STD.2.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -165,7 +165,7 @@ def load_manifest(path: Path = MANIFEST) -> dict:
     return data
 
 
-def validate_semgrep_dependency_lock(item: dict) -> str:
+def _semgrep_lock_helper():
     """Use the repository-local strict lock validator, including when imported by Sentinel."""
     helper = SECURITY / "scripts" / "semgrep_lock.py"
     spec = importlib.util.spec_from_file_location("sec322_semgrep_lock", helper)
@@ -176,10 +176,28 @@ def validate_semgrep_dependency_lock(item: dict) -> str:
         spec.loader.exec_module(module)
         module.ROOT = ROOT
         module.LOCK_DIR = SECURITY / "configs" / "semgrep"
-        _, digest = module.validate_lock(ROOT / item["requirements_ci"], item, item)
+        return module
+    except (OSError, ValueError, KeyError) as exc:
+        raise ConfigurationError(f"Semgrep lock helper unavailable: {exc}") from exc
+
+
+def validate_semgrep_dependency_lock(item: dict) -> str:
+    """Validate the authenticated lock for its approved Python, not app Python."""
+    try:
+        module = _semgrep_lock_helper()
+        runtime = module.runtime_version(item)
+        _, digest = module.validate_lock(ROOT / item["requirements_ci"], item, item, python_version=runtime)
         return digest
     except (OSError, ValueError, KeyError) as exc:
         raise ConfigurationError(f"Semgrep: reviewed platform/Python dependency lock is invalid: {exc}") from exc
+
+
+def semgrep_runtime(item: dict, *, initial: bool = False) -> tuple[str, str]:
+    """Read-only compatibility check, no scanner installation or network."""
+    helper = _semgrep_lock_helper()
+    version = helper.runtime_version(item, initial=initial)
+    return version, helper.resolve_runtime(version)
+
 
 
 def verified_tool(manifest: dict, name: str) -> dict:

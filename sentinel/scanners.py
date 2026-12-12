@@ -1,5 +1,5 @@
 """File purpose: Trusted scanner catalogue and provider attribution.
-Version/date: SENT-STD.2 / 2026-12-12
+Version/date: SENT-STD.2.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -24,6 +24,7 @@ class ScannerSpec:
     release_url: str
     distribution: str
     history: bool = False
+    runtime_policy: str = "native"
 
     @property
     def label(self) -> str:
@@ -31,7 +32,7 @@ class ScannerSpec:
 
 
 SPECS = (
-    ScannerSpec("semgrep", "Semgrep", "Semgrep, Inc.", "Configured local security rules", "Source-code security", "PyPI", "https://pypi.org/pypi/semgrep/json", "pypi-locked"),
+    ScannerSpec("semgrep", "Semgrep", "Semgrep, Inc.", "Configured local security rules", "Source-code security", "PyPI", "https://pypi.org/pypi/semgrep/json", "pypi-locked", runtime_policy="approved-python-lock"),
     ScannerSpec("gitleaks", "Gitleaks", "Gitleaks project", "Built-in and configured secret-detection patterns", "Working-tree secrets", "GitHub", "https://api.github.com/repos/gitleaks/gitleaks/releases/latest", "release-archive", history=True),
     ScannerSpec("osv", "OSV-Scanner", "Google / OSV.dev", "Open Source Vulnerabilities (OSV) database and upstream advisories", "Dependency vulnerabilities", "GitHub", "https://api.github.com/repos/google/osv-scanner/releases/latest", "release-archive"),
     ScannerSpec("zizmor", "Zizmor", "zizmor project", "Built-in CI/CD audit rules", "GitHub Actions security", "GitHub", "https://api.github.com/repos/zizmorcore/zizmor/releases/latest", "release-archive"),

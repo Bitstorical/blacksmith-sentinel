@@ -1,5 +1,5 @@
 """File purpose: SENT-INF application lifecycle, UI and real offline installer regression.
-Version/date: v1.0.1 / 2026-12-04
+Version/date: SENT-STD.2.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -105,8 +105,9 @@ class RealOfflineLifecycle(LifecycleFixture):
                 shutil.copy2(dep, dest)
                 downloads.append(version)
                 return SimpleNamespace(returncode=0)
-            self.assertIn('--no-index', argv)
-            self.assertIn('--require-hashes', argv)
+            if 'venv' not in argv:
+                self.assertIn('--no-index', argv)
+                self.assertIn('--require-hashes', argv)
             return subprocess.run(argv, **kwargs)
 
         service = SemgrepUpdateService(paths, fetcher=lambda _: {'info': {'version': latest[0]}}, runner=simulated_download)

@@ -1,5 +1,5 @@
 """File purpose: SEC-3.6 offline Semgrep wheelhouse bootstrap regression tests.
-Version/date: v1.2.0 / 2026-12-04
+Version/date: SENT-STD.2.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -92,6 +92,7 @@ class OfflineBootstrapTests(unittest.TestCase):
              patch.object(self.module, 'MANIFEST', self.manifest), \
              patch.object(self.module, 'preflight', return_value=['semgrep']), \
              patch.object(self.module, 'verified_tool', return_value=item), \
+             patch.object(self.module, 'semgrep_runtime', return_value=('3.12', '/trusted/python3.12')), \
              patch.object(self.module.subprocess, 'run', side_effect=self.fake_run), \
              patch.dict(os.environ, {'SENTINEL_APPROVED_WHEELHOUSE': str(self.wheels), 'PYTHONPATH': '/untrusted', 'FIXTURE_API_KEY': 'synthetic-only', 'PIP_INDEX_URL': 'https://invalid.example', 'FORCE_COLOR': '1'}, clear=True):
             return self.module.bootstrap('semgrep')
@@ -102,6 +103,7 @@ class OfflineBootstrapTests(unittest.TestCase):
         receipt = json.loads((self.root / 'security' / '.tools' / 'semgrep-receipt.json').read_text())
         self.assertEqual(receipt['version'], '1.185.0')
         self.assertEqual(len(self.commands), 4)
+        self.assertEqual(self.commands[0][0], '/trusted/python3.12')
         self.assertIn('check', self.commands[2])
         self.assertEqual(json.loads(self.diagnostic.read_text())['state'], 'completed')
 

@@ -1,5 +1,5 @@
 """File purpose: One-at-a-time approved scanner installation/update with rollback.
-Version/date: SENT-INF v0.7.1 / 2026-12-04
+Version/date: SENT-STD.2.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -229,6 +229,12 @@ class UpdateService:
             return InstallResult(scanner, "blocked", f"Installation not authorized: {type(exc).__name__}: {exc}. Use Scanner management for initial pinned Semgrep approval or exact approved repair. No integrity override is permitted.", diagnostic="approval_validation_failed")
         if local.ready and not repair:
             return InstallResult(scanner, "already ready", f"{scanner} {item['version']} is already installed and verified. No update performed.")
+        if scanner == "semgrep":
+            try:
+                if hasattr(runner, "semgrep_runtime"):
+                    runner.semgrep_runtime(item)
+            except (OSError, ValueError, KeyError) as exc:
+                return InstallResult(scanner, "blocked", str(exc), diagnostic="runtime_unavailable")
         if not self.paths.bootstrap.is_file():
             return InstallResult(scanner, "blocked", "Existing bootstrap script is missing", diagnostic="bootstrap_missing")
         tools, bin_dir = self.paths.tools, self.paths.tool_bin

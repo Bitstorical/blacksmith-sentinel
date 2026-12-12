@@ -1,5 +1,5 @@
 """File purpose: Numbered Blacksmith Sentinel terminal menus and submenus.
-Version/date: SENT-INF / 2026-12-04
+Version/date: SENT-STD.2.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -113,9 +113,12 @@ def _updates_menu(paths: Paths) -> bool:
         scanner_choices = numbered(SCANNERS, reserved=(5, 6, 7, 8, 9))
         records = {row.scanner: row for row in rows}
         if rows:
-            table(["#", "Scanner", "Installed", "Approved", "Latest", "Availability"],
-                  [[number, label(key), records[key].installed, records[key].approved, records[key].latest, records[key].update] for number, key in scanner_choices.items() if key in records],
-                  [3, 34, 20, 12, 12, 22])
+            table(["#", "Scanner", "Installed", "Approved", "Latest", "Runtime", "Availability"],
+                  [[number, label(key), records[key].installed, records[key].approved, records[key].latest, records[key].runtime, records[key].update] for number, key in scanner_choices.items() if key in records],
+                  [3, 34, 20, 12, 12, 23, 25])
+            for row in rows:
+                if row.runtime_detail:
+                    print(f"  {row.scanner}: {row.runtime_detail}")
         print("  5. Verify installed scanner integrity (offline)")
         print("  6. Repair / install approved scanner (one scanner)")
         print("  7. View last installation diagnostics")
@@ -143,7 +146,9 @@ def _updates_menu(paths: Paths) -> bool:
                 print("No verified update metadata available; nothing installed. Offline verification and approved repair remain available.")
             else:
                 record = records[scanner_choices[selected]]
-                if not record.ready and record.scanner == "semgrep" and not record.pin_verified:
+                if record.runtime_available is False:
+                    print(f"{record.scanner}: {record.runtime_detail}")
+                elif not record.ready and record.scanner == "semgrep" and not record.pin_verified:
                     # Only a genuinely unapproved platform with a pre-existing
                     # publisher wheel pin can enter this initial approval path.
                     print(f"Verifying and approving the pinned Semgrep {record.approved} dependency closure ...")

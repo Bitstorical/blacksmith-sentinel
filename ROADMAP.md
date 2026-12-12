@@ -1,0 +1,22 @@
+# BLACKSMITH SENTINEL — Development roadmap
+
+File purpose: Standalone release milestones and deferred roadmap. Version/date: SENT-STD.2.1 / SENT-LIC.1 — 2026-12-12. Company: Blacksmith Labs. Owner: Habip.D.
+
+## Current standalone milestone (toward v0.8.0)
+
+| Phase | Scope | Status |
+|---|---|---|
+| SENT-STD.1 | Architecture and functional parity audit | Completed for available source baseline |
+| SENT-STD.2 | Independent installation/project path architecture; scanner/provider registry | Implemented in standalone baseline |
+| SENT-STD.2.1 | Automatic compatible scanner runtime discovery, isolated resolution/installation, guided missing-runtime setup | Implemented; native cross-runtime acceptance pending |
+| SENT-LIC.1 | PolyForm Noncommercial, commercial participation, contribution, notices and trademarks | Documentation implemented; legal approval, exact rights inventory and contact/CLA activation pending |
+| SENT-STD.3 | Generic scan targets, applicability, scanner adapters and scope/rule verification | Initial bridge implemented; native scanner behavior, neutral rule provenance, file discovery, non-Git and nested repo coverage, and fail-closed exclusions remain |
+| SENT-STD.4 | Multi-project configuration, menu/CLI integration, target identity and migration | Initial implementation; config validation, migration, identity persistence, CLI/menu and invalid-path regression completion remain |
+| SENT-STD.5 | Project reports, history and quick access | Initial implementation; transactional/latest-completed evidence vs latest attempt, per-project exceptions/status, profile isolation, cancellation and recovery remain |
+| SENT-STD.6 | Fresh-clone setup, supported-platform compatibility, user documentation, standalone GitHub preparation | Initial setup docs available; verified install/update/repair matrix, onboarding, clean distribution audit and final legal release checks remain |
+| SENT-STD.7 | Functional parity, integration, native and security regression acceptance | Pending final release validation |
+| v0.8.0 | Standalone release | Pending acceptance and publication approval |
+
+## Deferred security intelligence roadmap (not authorized for this release)
+
+SENT-INT.1 inventory existing sources/rules and network behavior; SENT-INT.2 controlled OSV offline database support; SENT-INT.3 CISA KEV and FIRST EPSS enrichment; SENT-INT.4 CWE and OWASP classification; SENT-INT.5 controlled security and quality rule management; SENT-INT.6 intelligence lifecycle, freshness and integrity; SENT-INT.7 advisory integration (deferred; no external AI connection now); SENT-INT.8 optional technology-specific providers. Scope, sequencing and source rights must be approved separately. Existing offline deterministic AI security checks are retained; no new LLM connectivity, new scanners, cloud, telemetry or automated source-code changes in the standalone release.

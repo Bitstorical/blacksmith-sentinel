@@ -1,5 +1,5 @@
 """File purpose: Read-only local readiness and official upstream version lookups.
-Version/date: SENT-INF / 2026-12-04
+Version/date: SENT-STD.2.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -39,6 +39,9 @@ class VersionRecord:
     source: str = ""
     error: str = ""
     pin_verified: bool = False
+    runtime: str = "native"
+    runtime_available: bool | None = None
+    runtime_detail: str = ""
 
 
 def _load_runner(paths: Paths):
@@ -109,7 +112,12 @@ class VersionService:
                 os.environ.pop(key, None)
         try:
             for name in selection:
-                item = runner._platform_item(manifest.get("tools", {}).get(name, {}))
+                try:
+                    item = runner._platform_item(manifest.get("tools", {}).get(name, {}))
+                except (ValueError, KeyError) as exc:
+                    rows.append(VersionRecord(name, "not available", "not selected", update="platform blocked",
+                                              runtime="platform blocked", runtime_available=False, runtime_detail=str(exc)))
+                    continue
                 approved = item.get("version", "not selected")
                 try:
                     state = runner.tool_readiness(manifest, name, probe=True)
@@ -118,8 +126,27 @@ class VersionService:
                     matched = state.get("version_matched", False)
                     integrity = "verified" if state.get("integrity_verified") else "unverified"
                     installed = str(approved) if matched else "present / unverified" if present else "not installed"
-                    rows.append(VersionRecord(name, installed, str(approved), ready=ready, integrity=integrity,
-                                              pin_verified=bool(state.get("integrity_pin_verified"))))
+                    row = VersionRecord(name, installed, str(approved), ready=ready, integrity=integrity,
+                                        pin_verified=bool(state.get("integrity_pin_verified")))
+                    if REGISTRY[name].runtime_policy == "approved-python-lock" and hasattr(runner, "semgrep_runtime"):
+                        try:
+                            helper = runner._semgrep_lock_helper()
+                            initial = item.get("verification_state") == "unverified"
+                            if initial:
+                                helper.platform_config(manifest)
+                            else:
+                                runner.verified_tool(manifest, name)
+                            required = helper.runtime_version(item, initial=initial)
+                            row.runtime = f"Python {required}"
+                            runner.semgrep_runtime(item, initial=initial)
+                            row.runtime_available = True
+                        except (OSError, ValueError, KeyError, TypeError) as exc:
+                            row.runtime_available = False
+                            row.runtime_detail = str(exc)
+                            row.runtime = row.runtime + " / blocked" if row.runtime != "native" else "approval blocked"
+                        if row.runtime_available is False and not ready:
+                            row.update = "runtime/approval blocked"
+                    rows.append(row)
                 except (OSError, ValueError, KeyError) as exc:
                     rows.append(VersionRecord(name, "unknown", str(approved), error=f"Local probe: {type(exc).__name__}"))
         finally:
@@ -157,4 +184,6 @@ class VersionService:
                 row.latest = "unavailable"
                 row.update = "unknown"
                 row.error = f"{source} lookup: {type(exc).__name__}"
+            if row.runtime_available is False:
+                row.update = "platform blocked" if row.runtime == "platform blocked" else "runtime/approval blocked"
         return rows

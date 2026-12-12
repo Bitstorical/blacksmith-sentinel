@@ -21,3 +21,7 @@ Run `./sentinel.sh` on a macOS/Linux terminal with Python 3.11+. See root README
 | 0 | Exit |
 
 The default scope is discovered from the selected project. Optional reviewed profiles use `security/configs/scan-targets.json` within the target, following the example supplied with Sentinel. Each profile has separate evidence. The explicit `--legacy-layout` compatibility option is for controlled embedded-layout testing only, not the default standalone operation. Use `--help` for the advanced release, lock and remediation commands. CLI scans require explicit approval (`--yes` for headless use). No scanner update or scan runs merely by opening the menu.
+
+## Scanner runtime compatibility
+
+Scanner Management and `status` show the runtime requirement. Semgrep selects the Python minor version in the approved hash-locked requirements independently of Sentinel’s own Python. If unavailable, follow the displayed platform-specific installation guidance, refresh (option 8) and retry. Other scanners are native. No runtime is silently downloaded or installed. See the root README for prerequisites.

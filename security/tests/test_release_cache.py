@@ -1,5 +1,5 @@
 """File purpose: Offline SEC-3.5 verified-native-artifact cache regression checks.
-Version/date: v1.0.0 / 2026-11-14
+Version/date: SENT-STD.2.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -63,6 +63,7 @@ class ReleaseCacheTests(unittest.TestCase):
         stub.ConfigurationError = ValueError
         stub.verified_tool = lambda *_: None
         stub.validate_semgrep_dependency_lock = lambda *_: None
+        stub.semgrep_runtime = lambda *_: (_ for _ in ()).throw(AssertionError("native cache must not select Python"))
         with patch.dict(sys.modules, {"security_runner": stub}):
             script = Path(__file__).resolve().parents[1] / "scripts" / "scanner_bootstrap.py"
             spec = importlib.util.spec_from_file_location("sentinel_cache_test_bootstrap", script)

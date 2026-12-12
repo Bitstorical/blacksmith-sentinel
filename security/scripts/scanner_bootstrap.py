@@ -1,5 +1,5 @@
 """File purpose: Manual CI bootstrap of approved SEC-3.1 scanner artifacts.
-Version/date: v0.5.2 / 2026-12-04
+Version/date: SENT-STD.2.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -26,7 +26,7 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from security_runner import MANIFEST, MODES, ROOT, ConfigurationError, verified_tool, validate_semgrep_dependency_lock
+from security_runner import MANIFEST, MODES, ROOT, ConfigurationError, verified_tool, validate_semgrep_dependency_lock, semgrep_runtime
 
 
 SOURCES = {
@@ -245,6 +245,8 @@ def _install_semgrep(item: dict, destination: Path, bin_dir: Path) -> None:
             staged_lock.chmod(0o600)
             if _sha(staged_lock) != item["artifact_sha256"]:
                 raise BootstrapFailure("validate-lock", "lock_digest_mismatch")
+            stage = "resolve-compatible-runtime"
+            _, python = semgrep_runtime(item)
             stage = "prepare-clean-environment"
             backup = Path(tempfile.mkdtemp(prefix="semgrep-bootstrap-rollback-", dir=destination))
             for path, name in ((venv, "venv"), (link, "launcher"), (receipt, "receipt")):
@@ -254,7 +256,7 @@ def _install_semgrep(item: dict, destination: Path, bin_dir: Path) -> None:
                     moved.append((path, saved))
             prepared = True
             # No environment packages are reused. The application venv is not modified.
-            subprocess.run([sys.executable, "-I", "-m", "venv", str(venv)], cwd=ROOT,
+            subprocess.run([python, "-I", "-m", "venv", str(venv)], cwd=ROOT,
                            check=True, timeout=60, capture_output=True, text=True, env=environment)
             stage = "install-locked-dependencies"
             command = [str(venv / "bin" / "python"), "-I", "-m", "pip", "--isolated", "install",

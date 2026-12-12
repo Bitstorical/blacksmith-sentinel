@@ -1,5 +1,5 @@
 """File purpose: Offline, synthetic SEC-3.2.2 Semgrep candidate/approval regressions.
-Version/date: v0.1.0 / 2026-11-12
+Version/date: SENT-STD.2.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -132,6 +132,11 @@ class SemgrepLockTests(unittest.TestCase):
         self.state["tools"]["semgrep"]["platforms"]["darwin-arm64"]["wheel_sha256"] = _sha(w.read_bytes())
         self.manifest.write_text(json.dumps(self.state))
         def pip_call(cmd, **kwargs):
+            if "venv" in cmd:
+                executable = Path(cmd[-1]) / "bin" / "python"
+                executable.parent.mkdir(parents=True)
+                executable.write_text("synthetic interpreter")
+                executable.chmod(0o700)
             if "download" in cmd:
                 dest = Path(cmd[cmd.index("--dest") + 1])
                 _wheel(dest, "semgrep", "1.182.0")
@@ -143,7 +148,9 @@ class SemgrepLockTests(unittest.TestCase):
              patch.object(lock, "_pypi_sha", side_effect=lambda name, version, filename: official[name.lower()]):
             candidate = lock.prepare(allow_network=True)
         self.assertTrue(candidate.exists())
-        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_count, 3)
+        self.assertIn("venv", run.call_args_list[0].args[0])
+        self.assertEqual(run.call_args_list[1].args[0][0], run.call_args_list[2].args[0][0])
         self.assertEqual(json.loads(self.manifest.read_text())["tools"]["semgrep"]["platforms"]["darwin-arm64"]["verification_state"], "unverified")
 
 

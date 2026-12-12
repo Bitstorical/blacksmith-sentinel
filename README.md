@@ -6,17 +6,100 @@ Standalone development baseline based on v0.7.1, toward v0.8.0. Sentinel is a li
 
 > Development source baseline, not a production-certified release. Native fresh-clone scanner installation and real scanner acceptance remain pending. See VALIDATION.md before public distribution.
 
-## Quick start
+## Installation & first-time setup
 
-Prerequisites: macOS or Linux, Python 3.11+, Git. Clone your repository:
+### 1. System requirements
+
+| Requirement | Details |
+|---|---|
+| Operating system | macOS or Linux; scanner availability depends on approved platform entries |
+| Python | Python 3.11+ for the Sentinel application; Python **3.12** is required for the currently approved macOS ARM64 Semgrep dependency lock |
+| Python environment | `venv` and `pip` must be available; use an independent local environment |
+| Git | Required to clone the repository and assess Git history |
+| Internet access | Required for initial scanner downloads, official release checks and online vulnerability advisory queries |
+
+The current bundled Semgrep approval is for **macOS Apple Silicon (ARM64), Python 3.12 and Semgrep 1.187.0**. Other platform/Python combinations require their own compatible approved lock. Python 3.13 or 3.14 may run Sentinel while the scanner runtime resolver selects a separate installed Python 3.12 for the approved lock. Native fresh-install acceptance on the supported platforms is still pending.
+
+### 2. Install Python and Git if needed
+
+Check the existing installation:
 
 ```sh
-git clone <repository-url> blacksmith-sentinel
+python3.12 --version
+git --version
+uname -m
+```
+
+On macOS, if Homebrew is already installed and Python 3.12 or Git is missing, install the required packages:
+
+```sh
+brew install python@3.12 git
+```
+
+On Linux, use your distribution's package manager to install Git and a supported Python runtime with `venv` and `pip` support. Package names vary by distribution. The bundled macOS ARM64 Semgrep lock is not valid on Linux or Intel macOS; the application and individually approved native scanners may be used, but Semgrep remains blocked until a compatible lock is approved.
+
+### 3. Clone Sentinel
+
+```sh
+git clone https://github.com/Bitstorical/blacksmith-sentinel.git
 cd blacksmith-sentinel
+```
+
+For the private development repository, GitHub authentication and repository access are required. If Sentinel is already cloned, enter its existing directory instead.
+
+### 4. Create the local Python environment
+
+A dedicated application environment is recommended. Python 3.12 is the simplest starting point on macOS ARM64, but Sentinel can use another working Python 3.11+ application interpreter independently of Semgrep:
+
+```sh
+mkdir -p .sentinel
+python3.12 -m venv .sentinel/venv
+.sentinel/venv/bin/python --version
+.sentinel/venv/bin/python -m pip --version
+```
+
+Expected Python version: `Python 3.12.x`.
+
+If `.sentinel/venv` already exists and is broken or below Python 3.11, preserve it and create a replacement. A working Python 3.13/3.14 application environment does not need replacement merely to run the approved Semgrep lock:
+
+```sh
+mv .sentinel/venv ".sentinel/venv.backup.$(date +%Y%m%d-%H%M%S)"
+python3.12 -m venv .sentinel/venv
+```
+
+Run the replacement commands only if the existing environment is incompatible. Do not move or delete the managed scanner environments, approved manifests or locks.
+
+Sentinel's launcher automatically prioritizes `.sentinel/venv/bin/python`. No `source`/activation, PATH export, global `pip install`, or manual installation of scanner packages is required. The local environment is excluded from Git. The managed Semgrep installer creates its own separate scanner environment using the runtime required by the authenticated dependency lock. Wheel resolution uses a temporary venv with pip, including on package-manager-managed Python installations. Installed interpreters are discovered locally from the application runtime, standard system/Homebrew locations and operator-configured absolute PATH directories. Relative PATH entries and managed scanner environments are excluded. Runtime discovery does not install Python or change approved pins.
+
+### 5. Start Sentinel and install the approved scanners
+
+```sh
+./sentinel.sh --version
+./sentinel.sh doctor
 ./sentinel.sh
 ```
 
-Use menu 2 (Install / Update Scanner) to install each approved scanner, then select an assessment. No automatic downloads or scanner installations occur on launch. Run `./sentinel.sh status`, `./sentinel.sh verify`, or `./sentinel.sh doctor` for local readiness. The bundled approved Semgrep dependency lock is for macOS ARM64/Python 3.12; other combinations need a compatible verified lock. Do not bypass integrity checks. No scanner binaries are bundled.
+In the terminal interface:
+
+1. Open **2 — Install / Update Scanner**.
+2. Select each required scanner (Semgrep, Gitleaks, OSV-Scanner, Zizmor) individually. Sentinel handles the approved download, integrity verification and installation.
+3. Select **5 — Verify installed scanner integrity (offline)** within Scanner Management.
+4. Return to the main menu, select the intended project (menu 11 or 12), and run the individual or quick assessment. Confirm the displayed scan scope before executing.
+
+No automatic downloads or scanner installations occur simply by launching Sentinel. No scanner binaries are bundled. Use `./sentinel.sh status` and `./sentinel.sh verify` to check readiness at any time. An unready or failed scanner means incomplete coverage, not a clean assessment.
+
+### Troubleshooting: incompatible Semgrep dependency lock
+
+Scanner Management and `./sentinel.sh status` display the scanner runtime requirement independently of installation readiness. `Python 3.12 / blocked` means the compatible interpreter or its pip/venv/ensurepip support was not found. On macOS, install it from a trusted package manager:
+
+```sh
+brew install python@3.12
+python3.12 --version
+```
+
+On Linux install the required Python minor version and venv/pip support from your trusted distribution. Reopen Scanner Management or select option 8 to refresh, then select Semgrep. Sentinel creates and manages the scanner environment internally. No application environment replacement is necessary. Python is not downloaded or installed by Sentinel; it provides explicit guidance rather than invoking a package manager or requesting elevated privileges. The selected runtime must match the exact platform and lock minor version. A corrupt or unapproved lock is a separate error; do not edit hashes, copy platform locks, bypass verification or install Semgrep globally. For other platforms the existing explicit initial approval and official wheel/hash validation still apply.
+
+Advanced `semgrep-lock` commands also select the required runtime; the isolated experimental remediation lab remains separate and does not authorize scanner activation. Operator-installed Python interpreters are a trust prerequisite, not publisher-attested by Sentinel.
 
 ## Features
 
@@ -29,6 +112,7 @@ Use menu 2 (Install / Update Scanner) to install each approved scanner, then sel
 
 - Individual scans, quick scan (four scanners), full scan (adds Git history), offline AI threat-fixture inventory.
 - Approved installation, update, exact version validation, SHA-256 checks, Semgrep dependency locks, repair, rollback, diagnostics and shared operation lock.
+- Automatic scanner-specific Python runtime selection, compatibility diagnostics and separate managed scanner environments; native scanners do not need a Python dependency lock.
 - Independent installation and project roots; parent-directory default, central multi-project registration and direct folder selection.
 - Project-specific Markdown/JSON summaries, sanitized findings, freshness tracking, run history and quick report folder access.
 - Extensible trusted scanner registry; adding metadata alone does not authorize an executable.
@@ -96,4 +180,8 @@ OSV may submit package/version metadata to external advisory services. Scanner u
 
 ## License
 
-A public-source license has not been selected. See [LICENSE.md](LICENSE.md) and [SECURITY.md](SECURITY.md) before public distribution. This package is complete source with an executable shell launcher, not a compiled binary.
+**Free for the community. Commercial use through partnership.**
+
+Sentinel is source-available under [PolyForm Noncommercial License 1.0.0](LICENSE.md) (SPDX: `PolyForm-Noncommercial-1.0.0`). Permitted purposes include noncommercial development and the specific personal and organizational uses described in the license. Uses outside that license require a separate written commercial agreement. We welcome mutually agreed financial sponsorship, engineering contributions, testing and strategic partnerships; commercial registration and permission are handled through written agreements, not telemetry or activation servers.
+
+See [COMMERCIAL_LICENSING.md](COMMERCIAL_LICENSING.md), [NOTICE.md](NOTICE.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [CONTRIBUTING.md](CONTRIBUTING.md), [CLA.md](CLA.md) and [TRADEMARK.md](TRADEMARK.md). The rights holder must confirm the legal entity and third-party rights and approve the contributor agreement before public release. This package is source with an executable shell launcher, not a compiled binary. See [ROADMAP.md](ROADMAP.md) for remaining phases.

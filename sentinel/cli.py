@@ -1,5 +1,5 @@
 """File purpose: Direct headless CLI matching Blacksmith Sentinel console operations.
-Version/date: SENT-INF / 2026-12-04
+Version/date: SENT-STD.2.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -187,10 +187,12 @@ updates, background jobs or production access is built into Sentinel.
 
 
 def _print_records(rows) -> None:
-    table(["Scanner", "Installed", "Approved", "Latest", "Integrity", "Availability"],
-          [[label(row.scanner), row.installed, row.approved, row.latest, row.integrity, row.update] for row in rows],
-          [34, 20, 10, 14, 11, 19])
+    table(["Scanner", "Installed", "Approved", "Latest", "Integrity", "Runtime", "Availability"],
+          [[label(row.scanner), row.installed, row.approved, row.latest, row.integrity, row.runtime, row.update] for row in rows],
+          [34, 20, 10, 14, 11, 23, 25])
     for row in rows:
+        if row.runtime_detail:
+            print(f"  {row.scanner}: {row.runtime_detail}")
         if row.error:
             print(f"  {row.scanner}: {row.error}")
 
@@ -412,7 +414,18 @@ def semgrep_lock_command(paths: Paths, action: str, *, allow_network: bool = Fal
     if not script.is_file():
         print("Semgrep lock helper is missing from security/scripts", file=sys.stderr)
         return 2
-    argv = [sys.executable, str(script), action]
+    try:
+        from sentinel.services.semgrep_updates import _lock_helper
+        helper = _lock_helper(paths)
+        manifest = helper.load_manifest()
+        selected, entry = helper.platform_config(manifest)
+        item = {**selected, **entry}
+        runtime = helper.runtime_version(item, initial=entry.get("verification_state") == "unverified")
+        executable = helper.resolve_runtime(runtime)
+    except (OSError, ValueError, KeyError) as exc:
+        print(f"Semgrep runtime/approval blocked: {exc}", file=sys.stderr)
+        return 2
+    argv = [executable, str(script), action]
     if action == "prepare":
         if allow_network:
             argv.append("--allow-network")
@@ -478,6 +491,7 @@ def show_scanners() -> int:
         print(f"  {spec.label} — {spec.purpose}")
         print(f"    Intelligence: {spec.intelligence}")
         print(f"    Release channel: {spec.release_channel}")
+        print(f"    Runtime policy: {spec.runtime_policy}")
     print("Provider names identify upstream projects and data sources, not partnerships.")
     return 0
 

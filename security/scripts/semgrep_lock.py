@@ -1,5 +1,5 @@
 """File purpose: Prepare, inspect and explicitly approve platform-specific Semgrep wheel locks.
-Version/date: v0.2.0 / 2026-11-14
+Version/date: SENT-STD.2.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import platform
@@ -98,7 +99,110 @@ def _sha(path: Path) -> str:
     return digest.hexdigest()
 
 
-def validate_lock(path: Path, selected: dict, platform_entry: dict, pid: str | None = None) -> tuple[int, str]:
+# Runtime resolution is independent of the Sentinel application interpreter.
+# Only an approved digest-bound lock can choose the runtime for an approved pin.
+# This is discovery of locally installed interpreters, not a runtime downloader.
+INITIAL_PYTHON = "3.12"
+
+
+def current_python() -> str:
+    return f"{sys.version_info.major}.{sys.version_info.minor}"
+
+
+def approved_python(path: Path, digest: str) -> str:
+    if (not path.is_file() or path.is_symlink() or path.stat().st_size > 512 * 1024
+            or not path.resolve().is_relative_to(LOCK_DIR.resolve())
+            or not HASH.fullmatch(str(digest)) or _sha(path) != digest):
+        raise LockError("Approved Semgrep dependency lock digest/path is invalid")
+    lines = [line.removeprefix("# Python: ") for line in path.read_text(encoding="utf-8").splitlines()
+             if line.startswith("# Python: ")]
+    if len(lines) != 1 or not re.fullmatch(r"3\.(?:1[1-9]|[2-9][0-9])", lines[0]):
+        raise LockError("Approved Semgrep lock has an invalid Python runtime header")
+    return lines[0]
+
+
+def runtime_guidance(version: str) -> str:
+    return (f"Python {version} with pip, venv and ensurepip is required for Semgrep. "
+            f"On macOS with Homebrew: brew install python@{version}. "
+            f"On Linux install Python {version} and its venv/pip packages from your trusted distributor. "
+            "Then refresh Scanner Management (option 8). Sentinel itself need not change Python. "
+            "No lock or integrity override is permitted.")
+
+
+def _runtime_environment() -> dict[str, str]:
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTHON", "PIP_", "DYLD_", "LD_"))
+           and k != "VIRTUAL_ENV" and not re.search(r"SECRET|TOKEN|PASSWORD|API_KEY|DATABASE_URL|CREDENTIAL|PRIVATE_KEY", k, re.I)}
+    env.update(PYTHONNOUSERSITE="1", PIP_CONFIG_FILE=os.devnull)
+    return env
+
+
+def resolve_runtime(version: str) -> str:
+    """Select a locally installed matching CPython without searching the scan target.
+
+    The operator's installed system/absolute PATH interpreters are the trust
+    boundary. Never search cwd, target-relative PATH, or managed scanner venvs.
+    Preserve executable spelling (resolving venv symlinks changes semantics).
+    """
+    if not re.fullmatch(r"3\.(?:1[1-9]|[2-9][0-9])", version):
+        raise LockError("Unsupported Python runtime version")
+    if (current_python() == version and sys.implementation.name == "cpython"
+            and all(importlib.util.find_spec(m) is not None for m in ("venv", "ensurepip"))
+            and Path(sys.executable).is_absolute()
+            and not Path(sys.executable).resolve().is_relative_to((ROOT / "security/.tools").resolve())
+            and not Path(sys.executable).is_relative_to(ROOT / "security/.tools")):
+        return sys.executable
+    name = "python" + version
+    dirs = [Path(f"/opt/homebrew/opt/python@{version}/bin"), Path(f"/usr/local/opt/python@{version}/bin"),
+            Path("/opt/homebrew/bin"), Path("/usr/local/bin"), Path("/usr/bin"),
+            Path(f"/Library/Frameworks/Python.framework/Versions/{version}/bin")]
+    dirs.extend(Path(x) for x in os.environ.get("PATH", "").split(os.pathsep) if x and Path(x).is_absolute())
+    candidates = [Path(getattr(sys, "_base_executable", sys.executable)), *(d / name for d in dirs)]
+    # Known application venv is acceptable; arbitrary project venvs are not searched.
+    candidates.insert(0, ROOT / ".sentinel/venv/bin/python")
+    seen = set()
+    probe = ("import sys,platform,json,importlib.util; print(json.dumps([sys.implementation.name,"
+             "list(sys.version_info[:2]),platform.system(),platform.machine(),"
+             "all(importlib.util.find_spec(m) is not None for m in ('venv','ensurepip'))]))")
+    for path in candidates:
+        try:
+            if not path.is_absolute() or path in seen or not path.is_file() or not os.access(path, os.X_OK):
+                continue
+            seen.add(path)
+            if path.is_relative_to(ROOT / "security/.tools") or path.resolve().is_relative_to((ROOT / "security/.tools").resolve()):
+                continue
+            result = subprocess.run([str(path), "-I", "-c", probe], cwd=ROOT, env=_runtime_environment(),
+                                    capture_output=True, text=True, timeout=5, check=False)
+            if result.returncode == 0 and len(result.stdout) < 2048 and json.loads(result.stdout) == ["cpython", list(map(int, version.split("."))), platform.system(), platform.machine(), True]:
+                return str(path)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            continue
+    raise LockError(runtime_guidance(version))
+
+
+def resolution_python(python: str, destination: Path, *, runner=None, environment=None) -> str:
+    """Create a disposable pip environment for wheel resolution (no global pip writes)."""
+    run = runner or subprocess.run
+    try:
+        result = run([python, "-I", "-m", "venv", str(destination)], cwd=ROOT,
+                     env=environment if environment is not None else _runtime_environment(),
+                     capture_output=True, text=True, timeout=90, check=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise LockError("Unable to create temporary scanner resolution venv; check Python venv/ensurepip support") from exc
+    executable = destination / "bin" / "python"
+    if result.returncode or not executable.is_file() or not os.access(executable, os.X_OK):
+        raise LockError("Unable to create temporary scanner resolution venv; check Python venv/ensurepip support")
+    return str(executable)
+
+
+def runtime_version(item: dict, *, initial: bool = False) -> str:
+    if initial:
+        # Preserve existing initial approval on 3.11–3.13; newer
+        # application interpreters do not automatically select new dependency pins.
+        return current_python() if current_python() in ("3.11", "3.12", "3.13") else INITIAL_PYTHON
+    return approved_python(ROOT / item["requirements_ci"], item["artifact_sha256"])
+
+
+def validate_lock(path: Path, selected: dict, platform_entry: dict, pid: str | None = None, *, python_version: str | None = None) -> tuple[int, str]:
     """Strict offline syntax/platform/publisher-wheel-pin validation; no package resolution."""
     if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(LOCK_DIR.resolve()):
         raise LockError("Reviewed lock must be a regular file under security/configs/semgrep")
@@ -107,7 +211,7 @@ def validate_lock(path: Path, selected: dict, platform_entry: dict, pid: str | N
     contents = path.read_text(encoding="utf-8")
     header = {line.split(":", 1)[0][2:]: line.split(":", 1)[1].strip() for line in contents.splitlines() if line.startswith("# ") and ":" in line}
     expected_platform = pid or platform_id()
-    expected_python = f"{sys.version_info.major}.{sys.version_info.minor}"
+    expected_python = python_version or current_python()
     if header.get("Semgrep-Lock-Version") != "1" or header.get("Platform") != expected_platform or header.get("Python") != expected_python or header.get("Semgrep") != selected["version"]:
         raise LockError(f"Lock header incompatible with current Semgrep {selected['version']}, Python {expected_python}, {expected_platform}")
     observed = {}
@@ -181,10 +285,11 @@ def prepare(*, allow_network: bool, overwrite: bool = False) -> Path:
     LOCK_DIR.mkdir(parents=True, exist_ok=True)
     # Wheel files are temporary and never committed; only package name/version/hash remain in the lock.
     with tempfile.TemporaryDirectory(prefix="semgrep-lock-", dir=LOCK_DIR) as tmp:
-        wheel_dir = Path(tmp)
-        wheel_dir.chmod(0o700)
-        cmd = [sys.executable, "-m", "pip", "--isolated", "download", "--only-binary=:all:", "--no-cache-dir", "--disable-pip-version-check", "--index-url", "https://pypi.org/simple", "--dest", str(wheel_dir), f"semgrep=={selected['version']}"]
-        result = subprocess.run(cmd, cwd=ROOT, check=False, timeout=900)
+        wheel_dir = Path(tmp) / "wheels"
+        wheel_dir.mkdir(mode=0o700)
+        python = resolution_python(sys.executable, Path(tmp) / "resolve-venv")
+        cmd = [python, "-I", "-m", "pip", "--isolated", "download", "--only-binary=:all:", "--no-cache-dir", "--disable-pip-version-check", "--index-url", "https://pypi.org/simple", "--dest", str(wheel_dir), f"semgrep=={selected['version']}"]
+        result = subprocess.run(cmd, cwd=ROOT, env=_runtime_environment(), check=False, timeout=900)
         if result.returncode:
             raise LockError("Pip wheel-only dependency resolution/download failed (candidate lock not written)")
         rows = []
@@ -217,7 +322,7 @@ def prepare(*, allow_network: bool, overwrite: bool = False) -> Path:
         draft.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
         validate_lock(draft, selected, entry)
         # Validate the full pinned wheel dependency graph offline against the resolved wheelhouse.
-        trial = subprocess.run([sys.executable, "-m", "pip", "--isolated", "install", "--dry-run", "--ignore-installed", "--require-hashes", "--only-binary=:all:", "--no-index", "--find-links", str(wheel_dir), "-r", str(draft)], cwd=ROOT, check=False, timeout=300)
+        trial = subprocess.run([python, "-I", "-m", "pip", "--isolated", "install", "--dry-run", "--ignore-installed", "--require-hashes", "--only-binary=:all:", "--no-index", "--find-links", str(wheel_dir), "-r", str(draft)], cwd=ROOT, env=_runtime_environment(), check=False, timeout=300)
         if trial.returncode:
             raise LockError("Candidate lock failed offline dependency-closure validation")
         # Never silently replace an approved file; this is a candidate, not installation approval.

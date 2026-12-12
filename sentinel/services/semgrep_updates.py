@@ -1,5 +1,5 @@
 """File purpose: SEC-3.6 verified, single-confirmation official Semgrep wheel updates.
-Version/date: SENT-INF / 2026-12-04
+Version/date: SENT-STD.2.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -180,7 +180,12 @@ class SemgrepUpdateService:
             raise ReleaseError('Unsafe candidate path')
         helper = _lock_helper(self.paths)
         pid = helper.platform_id()
-        tag = helper.python_tag()
+        runtime = helper.runtime_version(approved, initial=initial)
+        try:
+            python = helper.resolve_runtime(runtime)
+        except ValueError as exc:
+            raise ReleaseError(str(exc)) from exc
+        tag = "py" + runtime.replace(".", "")
         # Staging is beneath private .tools; downloaded wheelhouse is reusable only
         # after every archive has independently matched its PyPI release SHA-256.
         with tempfile.TemporaryDirectory(prefix='semgrep-pypi-', dir=self._root()) as scratch:
@@ -198,7 +203,13 @@ class SemgrepUpdateService:
                            if key not in {'PYTHONPATH', 'PYTHONHOME', 'PYTHONUSERBASE', 'VIRTUAL_ENV'}
                            and not key.startswith('PIP_')}
             environment.update(PIP_CONFIG_FILE=os.devnull, PYTHONNOUSERSITE='1')
-            argv = [sys.executable, '-I', '-m', 'pip', '--isolated', 'download',
+            # Use a disposable venv for pip even if the matching Python is a
+            # package-manager-managed interpreter (PEP 668). Never install into it.
+            try:
+                pip_python = helper.resolution_python(python, Path(scratch) / 'resolve-venv', runner=self.run_process, environment=environment)
+            except ValueError as exc:
+                raise ReleaseError(str(exc)) from exc
+            argv = [pip_python, '-I', '-m', 'pip', '--isolated', 'download',
                     '--only-binary=:all:', '--disable-pip-version-check',
                     '--index-url', 'https://pypi.org/simple', '--cache-dir', str(cache),
                     '--dest', str(wheels), f'semgrep=={version}']
@@ -255,7 +266,7 @@ class SemgrepUpdateService:
             if official_wheel is None:
                 raise ReleaseError('Official Semgrep wheel not found in resolved wheelhouse')
             header = (f'# Semgrep-Lock-Version: 1\n# Platform: {pid}\n'
-                      f'# Python: {sys.version_info.major}.{sys.version_info.minor}\n# Semgrep: {version}\n'
+                      f'# Python: {runtime}\n# Semgrep: {version}\n'
                       '# Source: HTTPS PyPI release JSON SHA-256; SEC-3.6 explicit user-selected update.\n'
                       '# File purpose: Verified Semgrep platform dependency lock.\n'
                       '# Version/date: v1.0.0 / 2026-11-14\n# Company: Blacksmith Labs\n# Owner: Habip.D\n')
@@ -271,7 +282,7 @@ class SemgrepUpdateService:
             for key, ver, sha in rows:
                 if not REQUIREMENT.fullmatch(f'{key}=={ver} --hash=sha256:{sha}'):
                     raise ReleaseError('Unpinned Semgrep dependency')
-            trial = [sys.executable, '-I', '-m', 'pip', '--isolated', 'install', '--dry-run', '--ignore-installed',
+            trial = [pip_python, '-I', '-m', 'pip', '--isolated', 'install', '--dry-run', '--ignore-installed',
                      '--require-hashes', '--only-binary=:all:', '--no-index', '--find-links', str(wheels),
                      '-r', str(staging / 'requirements.txt')]
             self.progress('Validating complete hash-locked dependency closure offline ...')
@@ -316,7 +327,7 @@ class SemgrepUpdateService:
             raise ReleaseError('Invalid candidate approval mode')
         _, approved = self._current(initial=initial)
         helper = _lock_helper(self.paths)
-        if (evidence.get('platform') != helper.platform_id() or evidence.get('python') != helper.python_tag()
+        if (evidence.get('platform') != helper.platform_id() or evidence.get('python') != 'py' + helper.runtime_version(approved, initial=initial).replace('.', '')
                 or evidence.get('previous_version') != approved['version']
                 or evidence.get('previous_manifest_sha256') != _hash(self.paths.manifest)
                 or evidence.get('previous_lock_sha256') != (None if initial else _hash(self.paths.root / approved['requirements_ci']))
@@ -402,7 +413,9 @@ class SemgrepUpdateService:
             # triggering installation. Keep old platform pins as they were.
             try:
                 helper = _lock_helper(self.paths)
-                helper.validate_lock(lock_path, {'version': verified.version}, row)
+                runtime = helper.approved_python(lock_path, row['artifact_sha256'])
+                helper.resolve_runtime(runtime)
+                helper.validate_lock(lock_path, {'version': verified.version}, row, python_version=runtime)
                 _private_file(self.paths.manifest, json.dumps(manifest, indent=2).encode() + b'\n')
                 service = self.update_service(self.paths)
                 result = service._install_locked('semgrep', update=True, wheelhouse=candidate / 'wheels', repair=True)
