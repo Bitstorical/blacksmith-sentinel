@@ -1,5 +1,5 @@
 """File purpose: SENT-STD.3.1 generic discovery and input selection tests.
-Version/date: SENT-STD.3.1 / 2026-12-12
+Version/date: SENT-STD.3.5 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 """
@@ -48,9 +48,9 @@ class GenericDiscoveryTests(unittest.TestCase):
         self.assertEqual(report['languages']['Go'], 1)
         self.assertEqual(report['languages']['C++'], 1)
         self.assertEqual(report['scanner_candidates']['semgrep'], ['api/routes/a.py', 'services/a.tsx', 'tests/t.py'])
-        self.assertEqual(len(report['scanner_candidates']['osv']), 4)
+        self.assertEqual(len(report['scanner_candidates']['osv']), 5)
         self.assertIn('backend/requirements-dev.txt', report['manifests'])
-        self.assertNotIn('backend/requirements-dev.txt', report['scanner_candidates']['osv'])
+        self.assertIn('backend/requirements-dev.txt', report['scanner_candidates']['osv'])
         self.assertIn('web/package.json', report['manifests'])
         self.assertEqual(report['workflow_candidates'], ['.github/workflows/ci.yml', 'module/.github/workflows/other.yaml'])
         self.assertEqual(report['scanner_candidates']['zizmor'], ['.github/workflows/ci.yml'])
@@ -114,12 +114,12 @@ class GenericDiscoveryTests(unittest.TestCase):
             self.assertEqual(self.scope.summary()['state'], 'blocked')
             with self.assertRaises(ScopeError): self.scope.files()
 
-    def test_empty_and_non_git_subdirectory(self):
+    def test_empty_and_containing_git_repository(self):
         self.assertEqual(self.scope.summary()['scanner_candidates']['semgrep'], [])
         subprocess.run(['git','init','-q',str(self.root)], check=True)
         self.assertEqual(self.scope.summary()['git'], 'repository_root')
         sub = self.root / 'backend'; sub.mkdir()
-        self.assertEqual(Scope(sub, self.install, self.install/'reports').summary()['git'], 'not_repository_root')
+        self.assertEqual(Scope(sub, self.install, self.install/'reports').summary()['git'], 'repository_subdirectory')
 
     def test_menu_discovery_keeps_existing_profile_and_does_not_scan(self):
         from sentinel.console import interactive

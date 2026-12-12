@@ -1,10 +1,16 @@
+# File purpose: Existing local security-related source patterns; no registry imports.
+# Version/date: SENT-STD.3.3 / 2026-12-12
+# Company: Blacksmith Labs
+# Owner: Habip.D
 rules:
   - id: sentinel.python-shell-command
     message: Review shell execution with user-controlled values.
     languages: [python]
     severity: WARNING
-    patterns:
+    pattern-either:
       - pattern: subprocess.$METHOD(..., shell=True, ...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
   - id: sentinel.python-pickle-load
     message: Review deserialization of untrusted bytes.
     languages: [python]
@@ -16,7 +22,12 @@ rules:
     message: Review unsafe YAML deserialization of untrusted content.
     languages: [python]
     severity: WARNING
-    pattern: yaml.load($INPUT, ...)
+    patterns:
+      - pattern: yaml.load($INPUT, ...)
+      - pattern-not: yaml.load($INPUT, Loader=yaml.SafeLoader, ...)
+      - pattern-not: yaml.load($INPUT, Loader=yaml.CSafeLoader, ...)
+      - pattern-not: yaml.load($INPUT, yaml.SafeLoader)
+      - pattern-not: yaml.load($INPUT, yaml.CSafeLoader)
   - id: sentinel.python-weak-hash
     message: Review weak hash use for a security-sensitive purpose.
     languages: [python]
@@ -25,10 +36,12 @@ rules:
       - pattern: hashlib.md5(...)
       - pattern: hashlib.sha1(...)
   - id: sentinel.python-file-path-from-input
-    message: Review path construction for traversal and owner storage boundaries.
+    message: Review file access paths for traversal and authorized directory boundaries.
     languages: [python]
     severity: WARNING
-    pattern: Path($VALUE).read_bytes()
+    pattern-either:
+      - pattern: Path($VALUE).read_bytes()
+      - pattern: Path($VALUE).read_text(...)
   - id: sentinel.python-sql-string
     message: Review dynamic SQL; use bound parameters for untrusted values.
     languages: [python]
@@ -36,13 +49,17 @@ rules:
     pattern-either:
       - pattern: text(f"...")
       - pattern: text("..." + $VALUE)
+      - pattern: $CURSOR.execute(f"...", ...)
+      - pattern: $CURSOR.execute("..." + $VALUE, ...)
   - id: sentinel.python-unbounded-url-fetch
-    message: Review external URL fetching against the existing SSRF and redirect boundary.
+    message: Review outbound URL requests for untrusted destinations, redirects and timeouts.
     languages: [python]
     severity: WARNING
     pattern-either:
       - pattern: requests.get($URL, ...)
       - pattern: httpx.get($URL, ...)
+      - pattern: requests.post($URL, ...)
+      - pattern: httpx.post($URL, ...)
   - id: sentinel.python-secret-log
     message: Review possible credential logging; do not emit keys or tokens.
     languages: [python]
@@ -63,7 +80,7 @@ rules:
     severity: WARNING
     pattern: '<$ELEMENT ... dangerouslySetInnerHTML={{__html: $HTML}} ... />'
   - id: sentinel.frontend-token-log
-    message: Review logging of access tokens or provider secrets.
+    message: Review logging of access tokens or other secrets.
     languages: [typescript, javascript]
     severity: WARNING
     pattern-either:
@@ -79,4 +96,6 @@ rules:
     message: Dynamic evaluation of untrusted data can execute script.
     languages: [typescript, javascript]
     severity: WARNING
-    pattern: eval($VALUE)
+    pattern-either:
+      - pattern: eval($VALUE)
+      - pattern: new Function(...)

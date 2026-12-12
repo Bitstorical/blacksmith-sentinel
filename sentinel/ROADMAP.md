@@ -1,0 +1,38 @@
+# BLACKSMITH SENTINEL — Development roadmap
+
+File purpose: Standalone release milestones and deferred roadmap. Version/date: SENT-STD.3.4 — 2026-12-12. Company: Blacksmith Labs. Owner: Habip.D.
+
+## Current standalone milestone (toward v0.8.0)
+
+| Phase | Scope | Status |
+|---|---|---|
+| SENT-STD.1 | Architecture and functional parity audit | Completed for available source baseline |
+| SENT-STD.2 | Independent installation/project path architecture; scanner/provider registry | Implemented in standalone baseline |
+| SENT-STD.2.1 | Automatic compatible scanner runtime discovery, isolated resolution/installation, guided missing-runtime setup | Implemented; native cross-runtime acceptance pending |
+| SENT-LIC.1 | PolyForm Noncommercial, commercial participation, contribution, notices and trademarks | Documentation implemented; legal approval, exact rights inventory and contact/CLA activation pending |
+| SENT-STD.3 | Generic scan targets, applicability, scanner adapters and scope/rule verification | Initial bridge implemented; native scanner behavior, neutral rule provenance, file discovery, non-Git and nested repo coverage, and fail-closed exclusions remain |
+| SENT-STD.4 | Multi-project configuration, menu/CLI integration, target identity and migration | Initial implementation; config validation, migration, identity persistence, CLI/menu and invalid-path regression completion remain |
+| SENT-STD.5 | Project reports, history and quick access | Initial implementation; transactional/latest-completed evidence vs latest attempt, per-project exceptions/status, profile isolation, cancellation and recovery remain |
+| SENT-STD.6 | Fresh-clone setup, supported-platform compatibility, user documentation, standalone GitHub preparation | Initial setup docs available; verified install/update/repair matrix, onboarding, clean distribution audit and final legal release checks remain |
+| SENT-STD.7 | Functional parity, integration, native and security regression acceptance | Pending final release validation |
+| v0.8.0 | Standalone release | Pending acceptance and publication approval |
+
+## SENT-STD.3 subphases
+
+| Phase | Scope | Status |
+|---|---|---|
+| SENT-STD.3.1 | Generic project and target discovery | Implemented; focused regression passed; local native acceptance pending |
+| SENT-STD.3.2 | Standardized scanner execution interface | Implemented; focused regression passed; native batch equivalence pending |
+| SENT-STD.3.3 | Generic security and code quality rules | Local refinements and inventory implemented; native fixture matching accepted on Semgrep 1.189.0 (operator-reported); provenance review and broader rule pack pending |
+| SENT-STD.3.3A | Native rule validation and test integration | Implemented; native fixture acceptance reported 45/45 assertions, no errors/skips |
+| SENT-STD.3.4 | Scanner applicability and coverage detection | Implemented; focused regression and launcher smoke passed; target-host acceptance pending |
+| SENT-STD.3.5 | Scan scope, exclusions and security boundaries | Next; keep current fail-closed policy until validated |
+| SENT-STD.3.6 | Offline AI security checks generalization | Pending |
+| SENT-STD.3.7 | Extensible scanner integration architecture | Pending |
+| SENT-STD.3.8 | Functional parity, integration and regression validation | Pending |
+| SENT-STD.3.9 | Source inventory and actual scan coverage verification | Mandatory release gate; candidate discovery is not execution evidence |
+| SENT-STD.3.10 | Native security detection effectiveness benchmark | Mandatory release gate |
+
+## Deferred security intelligence roadmap (not authorized for this release)
+
+SENT-INT.1 inventory existing sources/rules and network behavior; SENT-INT.2 controlled OSV offline database support; SENT-INT.3 CISA KEV and FIRST EPSS enrichment; SENT-INT.4 CWE and OWASP classification; SENT-INT.5 controlled security and quality rule management; SENT-INT.6 intelligence lifecycle, freshness and integrity; SENT-INT.7 advisory integration (deferred; no external AI connection now); SENT-INT.8 optional technology-specific providers. Scope, sequencing and source rights must be approved separately. Existing offline deterministic AI security checks are retained; no new LLM connectivity, new scanners, cloud, telemetry or automated source-code changes in the standalone release.

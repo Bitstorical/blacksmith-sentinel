@@ -1,5 +1,50 @@
 # Changelog
 
+## SENT-STD.3.5A completion — 2026-12-12
+
+- Extend shared batch diagnostics and cancellation, deduplicate exact normalized records and require matching standalone input fingerprints before atomic report-file publication.
+- Select conventional requirements variants through the explicit OSV parser; validate returned sources against exact batches; distinguish matching npm lockfile declaration relationships, unresolved manifests and tooling/development context.
+- Recognize generated test-report conventions, preserve Gitleaks eligibility and file-size safeguards, show exclusion reasons, separate applicability and selection, and add path-derived finding context plus advisory groups.
+- 295 focused tests passed in 24 groups and launcher smoke passed. Native parity/scope harness provided; approved native scanner execution still pending. Scope revision changes and prior fingerprints require refresh.
+
+## SENT-STD.3.5A.2 — 2026-12-12
+
+- Accept the reviewed file-specific Semgrep syntax warning only for a verified explicit standalone batch; keep fatal and unknown errors fail closed. Preserve actual native warning types in normalized reports and CLI. Validate standalone warning/finding paths against planned batch targets before redaction.
+- Reuse partial-state, batch merge, evidence and non-success exit contracts. No scanner, rules, scope exclusions or dependency changes. 282 focused tests passed across 23 groups; native target-host acceptance pending.
+
+## SENT-STD.3.5 — 2026-12-12
+
+- Prune conventional scanner runtime/report directories and structurally recognized virtual environments; preserve fail-closed handling of remaining links and nested repositories.
+- Classify project inputs, disclose manifest selection reasons and separate applicability from candidate selection.
+- Recognize parent Git context without widening static or history authorization. Align scope fingerprints and directory Gitleaks configuration; display current native rule evidence.
+- 273 focused tests recorded passing; native target-host scope and exclusion acceptance remains open.
+
+## SENT-STD.3.4 — 2026-12-12
+
+- Add profile-aware scanner applicability to the existing discovery and pre-scan preview: distinguish genuine absence, limited/unsupported candidates, unknown rule/Git metadata, and blocked scope; keep optional history/offline checks separate.
+- Persist classification alongside execution state; retain valid findings on incomplete applicability and return non-success for limited/unknown selected checks. Distinguish missing managed binary, approval/runtime, integrity and scope/configuration diagnostics.
+- Recompute applicability in standalone summaries. Absent inputs no longer count as mandatory checks; a previously not-applicable check becomes incomplete when inputs appear. Explicit check-level versus actual file-level coverage and required incomplete-check count.
+- No scanner pins, runtime policies, rule patterns, exclusions, licensing or project settings changed. Native fixture acceptance for the existing 13-rule bundle was reported successful on Semgrep 1.189.0; native applicability acceptance on the target host is still required.
+
+## SENT-STD.3.3A — 2026-12-12
+
+- Replace the documented fragile Semgrep `--test` invocation with `rules validate [--json]`, using native scan JSON and strict annotation reconciliation.
+- Reuse managed integrity checks, operation lock and bounded subprocess adapter; isolate fixture/config inputs, require all 17 rule/language pairs and all expected matches, reject skips, errors, incomplete or unsuccessful results.
+- Save normalized, configuration/version-bound latest-attempt evidence without modifying project reports. Native matching remains pending on the approved supported host.
+
+## SENT-STD.3.3 — 2026-12-12
+
+- Preserve all 13 local Semgrep IDs and refine six existing pattern categories; retain Gitleaks local/default rules, OSV and Zizmor unchanged. No upstream rule imports, new rule categories or scanner versions.
+- Add local configuration-bound rule inventory, CLI `rules inspect [--json]` and discovery summary; report limitations, pending native validation and absence of a general code-quality rule pack.
+- Add annotated synthetic positive and negative examples for all 13 Semgrep IDs in Python and JS/TS; offline catalog and regression tests. Native matching, broader rule coverage and rights review remain release gates.
+
+## SENT-STD.3.2 — 2026-12-12
+
+- Standardize output, exit-code and target argument contracts for the four existing scanners; reuse the verified execution and redaction pipeline.
+- Add bounded automatic batching for explicit Semgrep/OSV candidates; keep directory/history and whole-workflow execution intact. Preserve previous results on any batch failure; enforce total timeout, raw report and warning limits.
+- Record execution-plan metadata without claiming file-level coverage; reject malformed finding entries, validate in-scope absolute Semgrep warning paths and return non-success for unverifiable standalone fingerprints.
+- Preserve scanner versions, dependency locks, rules, project scope policy, CLI/menu and report formats. Native scanner acceptance remains pending.
+
 ## SENT-STD.3.1 — 2026-12-12
 
 - Integrate bounded recursive project discovery, local candidate inventory, source-type and manifest/workflow identification, and explicit exclusions/blockers. Add CLI `targets discover` and terminal option 13. Preserve existing scanner boundary policy and legacy layout.

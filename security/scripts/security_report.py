@@ -1,5 +1,5 @@
 """File purpose: SEC-3.1 normalized, redacted, report-only security summary.
-Version/date: v0.4.0 / 2026-11-14
+Version/date: SENT-STD.3.5A / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -25,6 +25,7 @@ REPORTS = ROOT / "security" / "reports"
 EXCEPTIONS = ROOT / "security" / "configs" / "exceptions.json"
 FINDING_STATUS = ROOT / "security" / "configs" / "finding-status.json"
 EXPECTED = {"semgrep": "semgrep/results.json", "gitleaks": "gitleaks/results.json", "gitleaks-history": "gitleaks/history.json", "osv": "osv/results.json", "zizmor": "zizmor/results.json", "offline-ai": "ai/results.json"}
+SEMGREP_RECOVERABLE_TYPES = frozenset({"PartialParsing", "Syntax error"})
 SEVERITY = {"ERROR": "high", "HIGH": "high", "CRITICAL": "critical", "WARNING": "medium", "MEDIUM": "medium", "LOW": "low", "INFO": "info", "INFORMATIONAL": "info"}
 SECRET_PATTERNS = (
     re.compile(r"(?i)(?:sk-[A-Za-z0-9_-]{12,}|whsec_[A-Za-z0-9_-]+|sk_live_[A-Za-z0-9_-]+)"),
@@ -65,8 +66,8 @@ def parse_semgrep(data: dict) -> list[dict]:
     if not isinstance(warnings, list) or len(warnings) > 256:
         raise ValueError("Semgrep retained warning count or structure is invalid")
     for warning in warnings:
-        if (not isinstance(warning, dict) or warning.get("type") != "PartialParsing"
-                or warning.get("level") != "warn" or warning.get("code") != 3
+        if (not isinstance(warning, dict) or not isinstance(warning.get("type"), str) or warning["type"] not in SEMGREP_RECOVERABLE_TYPES
+                or warning.get("level") != "warn" or type(warning.get("code")) is not int or warning["code"] != 3
                 or not isinstance(warning.get("path"), str) or not warning["path"]
                 or not isinstance(warning.get("lines"), list)
                 or any(type(line) is not int or line <= 0 for line in warning["lines"])):
@@ -97,7 +98,7 @@ def parse_osv(data: dict) -> list[dict]:
             for vulnerability in package.get("vulnerabilities", []):
                 fixed = sorted({event["fixed"] for affected in vulnerability.get("affected", []) for item in affected.get("ranges", []) for event in item.get("events", []) if isinstance(event, dict) and event.get("fixed")} | set(vulnerability.get("fixed_versions", [])))
                 finding = _finding("osv", vulnerability.get("id", "advisory"), vulnerability.get("severity", "unknown"), "high", f"{name}@{version}", source, vulnerability.get("id", "Advisory"), "Affected dependency may be vulnerable.", "Review advisory and available fixed version; determine runtime or development exposure.")
-                finding.update(installed_version=redact(version), fixed_versions=[redact(item) for item in fixed], dependency_scope=package.get("dependency_scope", "unknown"))
+                finding.update(installed_version=redact(version), fixed_versions=[redact(item) for item in fixed], dependency_scope=package.get("dependency_scope", "unknown"), dependency_ecosystem=redact(info.get("ecosystem") or "unknown"))
                 findings.append(finding)
     return findings
 
@@ -222,7 +223,42 @@ def _state_finding(tool: str, kind: str, evidence: str) -> dict:
                     "Review the local run status and rerun this selected check after correcting the cause.", kind)
 
 
-def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEPTIONS, *, profile: str | None = None, status_path: Path = FINDING_STATUS, project_root: Path | None = None) -> dict:
+def finding_context(item: dict, root: Path) -> str:
+    """Path-derived context only; never suppress or lower a finding's severity."""
+    from standalone_scope import Scope, dependency_context
+    if item.get('kind') not in {'potential_weakness', 'confirmed_vulnerability', 'missing_coverage'}:
+        return 'operational'
+    if item.get('tool') == 'offline-ai':
+        return 'synthetic_fixture'
+    if item.get('tool') == 'gitleaks-history':
+        return 'repository_history'
+    value = item.get('location') if item.get('tool') == 'osv' else item.get('component')
+    if not isinstance(value, str) or not value or '[REDACTED]' in value:
+        return 'unknown'
+    path = Path(value)
+    if path.is_absolute():
+        if not path.is_relative_to(root):
+            return 'unknown'
+        path = path.relative_to(root)
+    if '..' in path.parts or path == Path('.'):
+        return 'unknown'
+    if item.get('tool') == 'osv':
+        return 'dependency_' + dependency_context(path)
+    if path.name.startswith('.env'):
+        return 'example_configuration' if re.search(r'(?:^|[._-])(example|sample|template)(?:$|[._-])', path.name) else 'environment_configuration'
+    category = Scope.classify_relative(path)
+    if category == 'generated_artifact':
+        return category
+    if any(part in {'reports', 'logs', 'test-reports', 'test-results'} for part in path.parts[:-1]) or path.suffix.lower() == '.log' or (re.search(r'(?:^|[._-])audit(?:[._-]|$)', path.stem.lower()) and path.suffix.lower() == '.json'):
+        return 'report_or_log'
+    if category == 'test_source_or_fixture':
+        return category
+    if any(part in {'.agents', '.codex', 'tools', 'tooling', 'security'} for part in path.parts[:-1]):
+        return 'tooling'
+    return category
+
+
+def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEPTIONS, *, profile: str | None = None, status_path: Path = FINDING_STATUS, project_root: Path | None = None, applicability: dict | None = None, project_revision: dict | None = None) -> dict:
     """Merge independently run scanners; report errors without erasing old findings.
 
     `check-status.json` is SEC-3.2's per-check ledger. A legacy single-run
@@ -253,7 +289,7 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
         os.chmod(report_dir, 0o700)
     findings: dict[str, dict] = {}
     inputs: dict[str, str] = {}
-    revision = _revision()
+    revision = (project_revision or {"commit": None, "working_tree_dirty": None}) if project_root is not None else _revision()
     last_run_path = report_dir / "run-status.json"
     mode, last_run = "unknown", None
     if last_run_path.exists():
@@ -287,6 +323,10 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
         expected = modes.get(mode, tuple(EXPECTED))
         checks = {row.get("tool"): row for row in last_run.get("tools", []) if isinstance(row, dict)} if isinstance(last_run, dict) and isinstance(last_run.get("tools"), list) else {}
 
+    # Standalone reports use a fresh discovery snapshot, never a historical
+    # not-applicable verdict as evidence about today's project.
+    if applicability is not None:
+        expected = tuple(EXPECTED)
     versions: dict[str, str] = {}
     executed: list[str] = []
     not_run: list[str] = []
@@ -312,9 +352,16 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
             versions[tool] = str(evidence["version"])
         if usable:
             executed.append(tool)
-        elif state == "not_applicable":
+        elif state in {"not_applicable", "not_run"} and applicability is not None and applicability[tool]["state"] == "not_applicable":
             inputs[tool] = "not_applicable"
-            check_states[tool] = {"state": state, "result": state, "current": False, "coverage_complete": False, "timestamp": meta.get("timestamp")}
+            check_states[tool] = {"state": state, "result": "not_applicable", "current": False, "coverage_complete": False, "timestamp": meta.get("timestamp")}
+            continue
+        elif state == "not_applicable":
+            result = "applicability_changed" if applicability is not None else state
+            inputs[tool] = result
+            check_states[tool] = {"state": state, "result": result, "current": False, "coverage_complete": False, "timestamp": meta.get("timestamp")}
+            if applicability is not None:
+                not_run.append(tool)
             continue
         elif state == "not_run":
             not_run.append(tool)
@@ -384,11 +431,11 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
                 lines = warning["lines"]
                 location = path + (":" + ",".join(str(line) for line in lines[:20]) if lines else "")
                 current_warning = bool(fresh and usable)
-                analysis_warnings.append({"tool": tool, "type": "PartialParsing", "path": path,
+                analysis_warnings.append({"tool": tool, "type": warning["type"], "path": path,
                                           "lines": lines[:20], "scan_current": current_warning})
-                finding = _finding(tool, "partial_parsing", "info", "high", path, location,
-                                   "Semgrep could not fully parse this source file",
-                                   "Unparsed source sections are not covered by this scan.",
+                finding = _finding(tool, "partial_parsing" if warning["type"] == "PartialParsing" else "syntax_error", "info", "high", path, location,
+                                   "Semgrep could not fully parse this source file" if warning["type"] == "PartialParsing" else "Semgrep reported a file-level syntax error",
+                                   "Unparsed source sections are not covered by this scan." if warning["type"] == "PartialParsing" else "Analysis coverage of this file is unverified.",
                                    "Review the parser warning locally and rerun the affected source scan.",
                                    "missing_coverage")
                 finding["scan_current"] = current_warning
@@ -438,8 +485,24 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
                 if finding["kind"] not in {"potential_weakness", "confirmed_vulnerability"}:
                     raise ValueError("Only a potential security weakness can be confirmed as a vulnerability")
                 finding["kind"] = "confirmed_vulnerability"
+    if project_root is not None:
+        for item in findings.values():
+            item['context'] = finding_context(item, project_root)
     mandatory = ("semgrep", "gitleaks", "osv", "zizmor") if ledger_mode else expected
-    complete = all(inputs.get(tool) == "parsed" and check_states.get(tool, {}).get("current") for tool in mandatory)
+    if applicability is not None:
+        mandatory = tuple(tool for tool, row in applicability.items() if row["required"] and row["state"] != "not_applicable")
+        for tool, row in applicability.items():
+            check = check_states[tool]
+            check["applicability"] = row["state"]
+            check["required"] = row["required"]
+            check["actual_coverage"] = "not_measured"
+            if row["state"] not in {"applicable", "independent"}:
+                check["coverage_complete"] = False
+            if isinstance(checks.get(tool), dict) and isinstance(checks[tool].get("diagnostic"), str) and checks[tool]["diagnostic"] in {"managed_binary_missing", "integrity_verification", "approval_or_runtime", "runtime_or_version", "scope_or_configuration"}:
+                check["diagnostic"] = checks[tool]["diagnostic"]
+        complete = bool(mandatory) and all(applicability[tool]["state"] == "applicable" and check_states[tool].get("coverage_complete") for tool in mandatory)
+    else:
+        complete = all(inputs.get(tool) == "parsed" and check_states.get(tool, {}).get("current") for tool in mandatory)
     complete = complete and not any(row["kind"] in {"scanner_error", "missing_coverage", "skipped_check", "operational_gap"} and row["tool"] in mandatory for row in findings.values())
     kinds = ("confirmed_vulnerability", "potential_weakness", "missing_coverage", "skipped_check", "scanner_error", "operational_gap")
     counts = {kind: sum(row["kind"] == kind for row in findings.values()) for kind in kinds}
@@ -463,6 +526,29 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
         "check_states": check_states, "finding_counts": counts, "inputs": inputs,
         "findings": list(findings.values()),
     }
+    if project_root is not None:
+        from collections import Counter
+        summary['finding_context_counts'] = dict(sorted(Counter(item['context'] for item in findings.values() if item.get('context')).items()))
+        groups = {}
+        for item in findings.values():
+            if item.get('tool') != 'osv' or item.get('kind') not in {'potential_weakness', 'confirmed_vulnerability'}:
+                continue
+            key = (item.get('dependency_ecosystem', 'unknown'), item['category'], item['component'])
+            # Unknown ecosystems stay separate to avoid merging unrelated packages.
+            if key[0] == 'unknown':
+                key += (item['location'],)
+            group = groups.setdefault(key, {'ecosystem': key[0], 'advisory': key[1], 'package_version': key[2], 'finding_ids': [], 'locations': []})
+            group['finding_ids'].append(item['finding_id'])
+            if item['location'] not in group['locations']:
+                group['locations'].append(item['location'])
+        summary['dependency_advisory_groups'] = list(groups.values())
+    if applicability is not None:
+        summary["applicability"] = applicability
+        summary["actual_source_coverage"] = "not_measured"
+        summary["check_coverage"] = summary["coverage"]
+        summary["required_checks"] = list(mandatory)
+        summary["required_checks_incomplete"] = [tool for tool in mandatory if not check_states[tool].get("coverage_complete")]
+        summary["not_applicable_checks"] = [tool for tool, row in applicability.items() if row["state"] == "not_applicable"]
     _persist(report_dir / "security-summary.json", json.dumps(summary, indent=2) + "\n")
     lines = ["# Security Assurance summary", "",
              f"Report: **generated**. Coverage: **{summary['coverage']}**. Gate: **informational/manual**.",
@@ -470,11 +556,37 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
              f"Last scan: {summary['scan_timestamp'] or 'not available'}. Commit: {summary['scan_commit'] or 'not available'}. Dirty worktree: {summary['working_tree_dirty'] if summary['working_tree_dirty'] is not None else 'unknown'}.", "",
              f"Executed checks: {', '.join(executed) or 'none'}. Partial: {', '.join(partial_checks) or 'none'}. Not run: {', '.join(summary['not_run_checks']) or 'none'}. Failed/skipped: {', '.join(errors) or 'none'}.", "",
              f"Scanner versions: {', '.join(f'{tool} {version}' for tool, version in sorted(versions.items())) or 'not available'}.", "",
-             f"Confirmed vulnerabilities: **{counts['confirmed_vulnerability']}**. Possible weaknesses: **{counts['potential_weakness']}**. Missing coverage: **{counts['missing_coverage']}**. Skipped checks: **{counts['skipped_check']}**. Scanner errors: **{counts['scanner_error']}**. Partial parsing warnings: **{len(analysis_warnings)}**.", "",
+             f"Confirmed vulnerabilities: **{counts['confirmed_vulnerability']}**. Possible weaknesses: **{counts['potential_weakness']}**. Missing coverage: **{counts['missing_coverage']}**. Skipped checks: **{counts['skipped_check']}**. Scanner errors: **{counts['scanner_error']}**. Partial analysis warnings: **{len(analysis_warnings)}**.", "",
              "| Check | Last execution | Report state | Current inputs? | Complete coverage? |",
              "| --- | --- | --- | --- | --- |"]
+    if applicability is not None:
+        lines[2] = f"Report: **generated**. Check-level coverage: **{summary['coverage']}**. Actual file-level coverage: **not measured**. Gate: **informational/manual**."
+        lines = [line.replace("Missing coverage: **", "Missing coverage findings: **") for line in lines]
+        lines[-2:] = ["| Check | Last execution | Report state | Current inputs? | Check evidence complete? |", "| --- | --- | --- | --- | --- |"]
     for tool, row in sorted(check_states.items()):
-        lines.append(f"| {tool} | {row.get('state', 'not_run')} | {row.get('result', 'not_run')} | {'yes' if row.get('current') else 'no'} | {'yes' if row.get('coverage_complete') else 'no'} |")
+        current = 'yes' if row.get('current') else 'no'
+        complete_cell = 'yes' if row.get('coverage_complete') else 'no'
+        if row.get('result') == 'not_applicable' and applicability is not None:
+            current = complete_cell = '—'
+        lines.append(f"| {tool} | {row.get('state', 'not_run')} | {row.get('result', 'not_run')} | {current} | {complete_cell} |")
+    if applicability is not None:
+        lines.extend(["", "## Current scanner applicability", "",
+                      "Candidates are not proof of scanned files. History and offline fixtures are optional; offline fixtures do not assess the target application.", "",
+                      f"Required checks incomplete: **{len(summary['required_checks_incomplete'])}**. Not applicable: **{len(summary['not_applicable_checks'])}**.", "",
+                      "| Check | Applicability | Selection | Candidates | Unselected relevant inputs | Required? | Reason |", "| --- | --- | --- | ---: | ---: | --- | --- |"])
+        for tool, row in sorted(applicability.items()):
+            lines.append(f"| {tool} | {row.get('applicability', row['state'])} | {row.get('selection', '—')} | {row.get('candidate_count') if row.get('candidate_count') is not None else '—'} | {row.get('unselected_relevant_count', '—')} | {'yes' if row['required'] else 'optional' if row['role'] == 'optional' else 'no'} | {row['reason']} |")
+        if not mandatory:
+            lines.extend(["", "No applicable primary checks established; this is not a successful security assessment."])
+        diagnostics = [(tool, row["diagnostic"]) for tool, row in sorted(check_states.items()) if row.get("diagnostic")]
+        if diagnostics:
+            lines.extend(["", "Execution diagnostics: " + "; ".join(f"{tool}: {reason}" for tool, reason in diagnostics) + "."])
+        for tool, row in sorted(applicability.items()):
+            if row.get('unselected_reason_counts'):
+                lines.append(f"\n{tool} exclusions: " + ', '.join(f'{reason} ({count})' for reason, count in sorted(row['unselected_reason_counts'].items())) + '. Archive contents are not measured.')
+            if row.get('represented_manifest_count'):
+                lines.append(f"\n{tool}: {row['represented_manifest_count']} npm manifests represented by matching selected lockfile declarations; native package coverage not measured.")
+        lines.extend(["", "Inspect project discovery for unselected paths. Rule coverage and actual file-level coverage are separate from check completion."])
     if profile:
         lines.extend(["", "## Configured scanner targets", "",
                       "These are approved requested targets; check the state table above for verified current coverage.", "",
@@ -482,17 +594,27 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
         for scanner, roots in configured_scope_paths.items():
             lines.append(f"| {scanner} | {', '.join(roots)} |")
     if analysis_warnings:
-        lines.extend(["", "## Semgrep partial-parsing warnings", "",
-                      "These files were not fully analyzed. Findings from parsed sections remain available; coverage is incomplete.", "",
-                      "| File | Lines | Current source? |", "| --- | --- | --- |"])
+        lines.extend(["", "## Semgrep partial-analysis warnings", "",
+                      "These files were not fully analyzed or have unverified analysis coverage. Retained findings are potential weaknesses; coverage is incomplete.", "",
+                      "| File | Native warning | Lines | Current source? |", "| --- | --- | --- | --- |"])
         for warning in analysis_warnings:
             path = warning["path"].replace("|", "\\|").replace("\n", " ")
-            lines.append(f"| {path} | {', '.join(map(str, warning['lines'])) or 'unknown'} | {'yes' if warning['scan_current'] else 'no'} |")
+            lines.append(f"| {path} | {warning['type']} | {', '.join(map(str, warning['lines'])) or 'unknown'} | {'yes' if warning['scan_current'] else 'no'} |")
+    if project_root is not None:
+        lines.extend(['', '## Finding context (path-derived)', '', 'Context is not a severity adjustment or a false-positive decision. Review credentials privately, including in fixtures and logs.', '', '| Context | Findings |', '| --- | ---: |'])
+        for key, count in summary['finding_context_counts'].items():
+            lines.append(f'| {key} | {count} |')
+        lines.extend(['', f"Dependency advisory groups: {len(summary['dependency_advisory_groups'])} (per-manifest findings retained; see JSON)."])
     lines += ["", f"Findings: {len(findings)}", "",
               "| ID | Tool | Kind | Scenario state | Current scan? | Severity | Confidence | Status | Location | Evidence |",
               "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    if project_root is not None:
+        lines[-2] = lines[-2].replace(' | Evidence |', ' | Context | Evidence |')
+        lines[-1] += ' --- |'
     for item in summary["findings"]:
         cells = [item.get(key, "—") for key in ("finding_id", "tool", "kind")] + [item.get("scenario_state", "—"), item.get("scan_current", "—")] + [item.get(key, "—") for key in ("severity", "confidence", "status", "location", "evidence")]
+        if project_root is not None:
+            cells.insert(-1, item.get("context", "unknown"))
         lines.append("| " + " | ".join(str(v).replace("|", "\\|").replace("\n", " ") for v in cells) + " |")
     lines.extend(["", "A successful report is not security approval; missing, stale, or failed checks are never PASS."])
     _persist(report_dir / "security-summary.md", "\n".join(lines) + "\n")

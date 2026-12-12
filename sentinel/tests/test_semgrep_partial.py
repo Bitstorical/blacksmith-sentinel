@@ -59,6 +59,26 @@ class SemgrepPartialConsoleTest(unittest.TestCase):
         self.assertEqual(history[0]["state"], "completed_partial_with_findings")
         self.assertEqual(history[0]["tools"][0]["warning_count"], 4)
 
+    def test_syntax_warning_display_preserves_native_type_and_incomplete_status(self):
+        summary = {"coverage": "incomplete", "gate": "informational", "partial_checks": ["semgrep"],
+                   "check_states": {"semgrep": {"state": "completed_partial_with_findings", "finding_count": 2,
+                                                "warning_count": 1, "analysis_warnings": [
+                                                    {"type": "Syntax error", "path": "src/example.js", "lines": []}]}}}
+        def executor(cmd, **kwargs):
+            if cmd[-1] == "semgrep":
+                (self.paths.reports / "run-status.json").write_text(json.dumps({"mode": "semgrep", "tools": [
+                    {"tool": "semgrep", "state": "completed_partial_with_findings", "finding_count": 2, "warning_count": 1}]}))
+                return Outcome(2, 0.01)
+            (self.paths.reports / "security-summary.json").write_text(json.dumps(summary))
+            return Outcome(0, 0.01)
+        with patch("sentinel.cli.SecurityService", side_effect=lambda paths: SecurityService(paths, executor=executor)):
+            with contextlib.redirect_stdout(io.StringIO()) as printed:
+                code = run_scan(self.paths, "semgrep", yes=True, no_interactive=True)
+        self.assertEqual(code, 2)
+        self.assertIn("1 partial-analysis warnings", printed.getvalue())
+        self.assertIn("Syntax error: src/example.js", printed.getvalue())
+        self.assertIn("Coverage is INCOMPLETE", printed.getvalue())
+
     def test_old_partial_status_cannot_turn_a_failed_attempt_into_partial(self):
         # A stale status for the same scanner must never be attributed to a
         # failed run if the runner did not rewrite run-status.json.

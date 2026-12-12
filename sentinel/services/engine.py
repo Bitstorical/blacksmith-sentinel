@@ -1,5 +1,5 @@
 """File purpose: Adapt Sentinel CLI and menu to existing SEC-3.x runner and reports.
-Version/date: v1.0.0 / 2026-11-14
+Version/date: SENT-STD.3.4 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -122,9 +122,15 @@ class SecurityService:
                     rows = current.get("tools", [])
                     allowed = {"completed", "completed_with_findings", "completed_partial", "completed_partial_with_findings", "not_applicable"}
                     if (status_changed and current.get("mode") == target and current.get("scan_profile") == profile and isinstance(rows, list)
-                            and rows and all(isinstance(row, dict) and row.get("state") in allowed for row in rows)
-                            and any(str(row["state"]).startswith("completed_partial") for row in rows)):
+                            and rows and all(isinstance(row, dict) and row.get("state") in allowed and isinstance(row.get("applicability", {}), dict) for row in rows)
+                            and any(str(row["state"]).startswith("completed_partial") or
+                                    row.get("applicability", {}).get("state") in {"limited", "unknown", "unsupported", "blocked"}
+                                    or (row["state"] == "not_applicable" and row.get("applicability", {}).get("state") not in {None, "not_applicable"})
+                                    for row in rows)):
                         state = "completed_partial_with_findings" if any((row.get("finding_count") or 0) > 0 for row in rows) else "completed_partial"
+                    elif (status_changed and current.get("mode") == target and current.get("scan_profile") == profile
+                          and rows and all(isinstance(row, dict) and row.get("state") == "not_applicable" and isinstance(row.get("applicability"), dict) and row["applicability"].get("state") == "not_applicable" for row in rows)):
+                        state = "not_applicable"
                 except (OSError, ValueError, TypeError):
                     pass
             result = ScanResult(target, outcome, report_outcome, run_id, state, report_root / "security-summary.md")

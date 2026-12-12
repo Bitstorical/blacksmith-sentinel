@@ -1,5 +1,5 @@
 """File purpose: Direct headless CLI matching Blacksmith Sentinel console operations.
-Version/date: SENT-STD.3.1 / 2026-12-12
+Version/date: SENT-STD.3.5 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -62,6 +62,8 @@ COMMAND LINE REFERENCE (from repository root)
   python -m sentinel semgrep-remediation approve --sha256 <digest> --yes   Lab-only approval
   python -m sentinel semgrep-lock prepare --allow-network    Prepare wheel-only lock candidate
   python -m sentinel semgrep-lock approve --sha256 <reviewed-digest> --yes
+  python -m sentinel rules inspect            Inspect local rule inventory (offline, no scan)
+  python -m sentinel rules validate           Test local Semgrep rules against bundled fixtures
   python -m sentinel targets discover         Inspect discovered inputs (offline, no scan)
   python -m sentinel targets list             Show approved scan profiles (offline)
   python -m sentinel targets show backend     Inspect effective scanner targets
@@ -97,6 +99,12 @@ updates, background jobs or production access is built into Sentinel.
     sub.add_parser("help", help="Show complete command reference")
     sub.add_parser("paths", help="Show independent installation and project paths (no scan)")
     sub.add_parser("scanners", help="Show scanner providers and intelligence sources (offline)")
+    rules = sub.add_parser("rules", help="Inspect and validate bundled local rules")
+    rule_sub = rules.add_subparsers(dest="rules_action", required=True)
+    ri = rule_sub.add_parser("inspect", help="List local rules, languages and limitations")
+    ri.add_argument("--json", action="store_true", help="Machine-readable rule inventory")
+    rv = rule_sub.add_parser("validate", help="Validate bundled Semgrep fixtures with the approved managed scanner")
+    rv.add_argument("--json", action="store_true", help="Machine-readable native validation evidence")
     projects = sub.add_parser("projects", help="Manage local project registrations")
     psub = projects.add_subparsers(dest="project_action", required=True)
     psub.add_parser("list", help="List registered projects")
@@ -296,12 +304,26 @@ def run_scan(paths: Paths, target: str, *, yes: bool, no_interactive: bool, prof
         print("  gitleaks-history (if selected): entire repository Git history")
     else:
         print("Scan profile: project-default (discovered project inputs)" if paths.standalone else "Scan profile: legacy-default")
+    if paths.standalone and target != "ai":
+        from security.scripts.standalone_scope import Scope
+        scope = Scope(paths.scan_root, paths.root, paths.profile_reports(profile))
+        if profile:
+            scope.profile = selected["targets"]
+        applicability = scope.applicability()
+        if target in {"full", "gitleaks-history"} and applicability["gitleaks-history"]["state"] == "conditional":
+            print("Git history is not authorized for this subdirectory. Select the containing repository root explicitly for history assessment.")
+        checks = SCANNERS if target == "quick" else SINGLE_CHECKS if target == "full" else (target,)
+        print("Current applicability (discovery only):")
+        for key in checks:
+            row = applicability[key]
+            print(f"  {label(key)}: applicability={row['applicability']} | selection={row['selection']} — {row['reason']}")
+        print("Scanner readiness is not checked in this preview; actual file coverage is not measured by discovery.")
     if target == "quick":
-        print("Will run: " + ", ".join(label(key) for key in SCANNERS) + ". No Git history.")
+        print("Selected checks: " + ", ".join(label(key) for key in SCANNERS) + ". No Git history.")
     elif target == "full":
-        print("Will run: " + ", ".join(label(key) for key in SINGLE_CHECKS))
+        print("Selected checks: " + ", ".join(label(key) for key in SINGLE_CHECKS))
     else:
-        print(f"Will run only: {label(target)}." if target != "ai" else "Will run only deterministic offline AI fixtures.")
+        print(f"Selected check: {label(target)}." if target != "ai" else "Will run only deterministic offline AI fixtures.")
     if paths.standalone and target in {"quick", "full", "osv"}:
         print("Dependency advisory lookup may transmit package/version metadata to advisory services. Reports remain local.")
     if (paths.standalone or target in {"quick", "full", "gitleaks-history"}) and not _approve("Start this broader security check?", yes=yes, no_interactive=no_interactive):
@@ -314,20 +336,23 @@ def run_scan(paths: Paths, target: str, *, yes: bool, no_interactive: bool, prof
         print(f"Report: {result.report_path}")
         summary = SecurityService(paths).summary(profile=profile)
         if summary:
-            print(f"Report coverage: {summary.get('coverage', 'unknown')} · Gate: {summary.get('gate', 'unknown')}")
+            print(f"Report check coverage: {summary.get('coverage', 'unknown')} · Gate: {summary.get('gate', 'unknown')}")
             if "semgrep" in summary.get("partial_checks", []):
                 check = summary.get("check_states", {}).get("semgrep", {})
+                warning_label = "partial-analysis" if any(w.get("type") == "Syntax error" for w in check.get("analysis_warnings", [])) else "partial-parsing"
                 print(f"Semgrep: {check.get('finding_count', '?')} potential findings retained; "
-                      f"{check.get('warning_count', 0)} partial-parsing warnings. Coverage is INCOMPLETE.")
+                      f"{check.get('warning_count', 0)} {warning_label} warnings. Coverage is INCOMPLETE.")
                 for warning in check.get("analysis_warnings", [])[:20]:
                     location = warning.get("path", "unknown")
                     lines = ",".join(str(line) for line in warning.get("lines", [])[:20])
-                    print(f"  PartialParsing: {location}" + (f":{lines}" if lines else ""))
+                    print(f"  {warning.get('type', 'PartialParsing')}: {location}" + (f":{lines}" if lines else ""))
             print("SEC-3.2 summary merges independently recorded checks; stale, failed and missing remain visible.")
     note = safe_diagnostic(result.outcome.captured)
     if note:
         print("SEC-3.x result: " + note)
-    if result.outcome.exit_code not in {0, 1}:
+    if result.state == "not_applicable":
+        print("No matching inputs for the selected check; no scanner assessment was performed.")
+    elif result.outcome.exit_code not in {0, 1}:
         print("Review the project run-status.json and scanner management diagnostics.")
     # Preserve SEC-3.1 semantics: 1=findings, 2=error (independent of successful reporting).
     return result.outcome.exit_code if result.outcome.exit_code in (0, 1) else 2
@@ -499,23 +524,136 @@ def show_discovery(paths: Paths, *, profile: str | None = None, as_json: bool = 
         scope.profile = resolve_profile(paths.scan_root, profile)["targets"]
     report = scope.summary()
     report["profile"] = profile or "project-default"
+    from sentinel.rule_inventory import RuleInventoryError, inspect_rules
+    from sentinel.rule_validation import current_validation_status
+    validation = current_validation_status(paths)
+    try:
+        catalog = inspect_rules(paths.root)
+        report["rule_inventory"] = {"state": catalog["state"], "semgrep_local_rules": catalog["semgrep"]["local_rule_count"], "language_rule_counts": catalog["semgrep"]["language_rule_counts"], "native_validation": validation["state"], "native_validation_detail": validation}
+    except RuleInventoryError:
+        report["rule_inventory"] = {"state": "unavailable", "native_validation": validation["state"], "native_validation_detail": validation}
     if as_json:
         print(json.dumps(report, indent=2, ensure_ascii=True))
     else:
         header("BLACKSMITH SENTINEL — PROJECT DISCOVERY")
         print(f"Target: {paths.target_display} | Profile: {report['profile']}")
         print(f"Discovery: {report['state']} | Git: {report['git']}")
+        if report["git_repository_root"]:
+            print(f"Containing Git repository: {report['git_repository_root']}")
         print(f"Discovered regular files: {report['discovered_files']}")
+        print("File classification: " + (", ".join(f"{k} ({v})" for k, v in report["file_classification"].items()) or "none"))
         print("Detected source types: " + (", ".join(f"{k} ({v})" for k, v in report['languages'].items()) or "none"))
         print(f"Manifest candidates: {len(report['manifests'])} | Workflow candidates: {len(report['workflow_candidates'])}")
-        table(["Scanner", "Candidate files (not scanned)"],
-              [[label(k), str(len(v))] for k, v in report["scanner_candidates"].items()], [36, 30])
+        table(["Scanner", "Applicability", "Selection", "Candidates", "Unselected"],
+              [[label(k), v["applicability"], v["selection"], str(v["candidate_count"]) if v["candidate_count"] is not None else "—", str(v.get("unselected_relevant_count", "—"))] for k, v in report["applicability"].items()], [35, 16, 13, 10, 10])
+        for key, row in report["applicability"].items():
+            if row["state"] in {"limited", "unsupported", "unknown", "blocked", "conditional"}:
+                print(f"  {key}: {row['reason']}")
+            for note in row.get("policy_notes", []):
+                if note != row["reason"]:
+                    print(f"  {key}: {note}")
+        languages = report["applicability"]["semgrep"]["unselected_languages"]
+        if languages:
+            print("Source types outside Semgrep adapter/rule scope: " + ", ".join(f"{k} ({v})" for k, v in languages.items()))
+        print("OSV manifest selection:")
+        for row in report["manifest_details"][:20]:
+            status = 'SELECTED' if row['selected'] else 'REPRESENTED' if row.get('represented_by') else 'UNSELECTED'
+            print(f"  {status}: {row['path']!r} — {row['reason']} ({row['context']})" + (f" via {row['represented_by']!r}" if row.get('represented_by') else ''))
+        if len(report["manifest_details"]) > 20:
+            print("  Additional manifest details: targets discover --json")
+        gitleaks = report['applicability']['gitleaks']
+        if gitleaks.get('unselected_reason_counts'):
+            print('Gitleaks selection exclusions: ' + ', '.join(f'{reason} ({count})' for reason, count in sorted(gitleaks['unselected_reason_counts'].items())))
+            for row in gitleaks['unselected_details'][:20]:
+                print(f"  {row['path']!r} — {row['reason']}")
+            print('  Excluded archive contents are not measured; native scan coverage remains unknown.')
         print(f"Excluded entries/subtrees: {len(report['excluded_entries'])} | Blockers: {len(report['blockers'])}")
+        from collections import Counter
+        reasons = Counter(row['reason'] for row in report['excluded_entries'])
+        if reasons:
+            print("  Exclusion reasons: " + ", ".join(f"{k} ({v})" for k,v in sorted(reasons.items())))
+        for name, rows in report["scanner_policy_exclusions"].items():
+            if rows:
+                print(f"  {name}: {len(rows)} generated artifact files excluded by scanner policy")
         for row in report["blockers"][:20]:
             print(f"  BLOCKED: {row['path']!r}: {row['reason']}")
+        info = report["rule_inventory"]
+        if info["state"] == "configuration_matched":
+            print(f"Semgrep configured local rules: {info['semgrep_local_rules']} | Native validation: {info['native_validation']}")
+            print("  " + info["native_validation_detail"]["reason"])
+        else:
+            print(f"Local rule inventory: unavailable | Native validation: {info['native_validation']}")
+            print("  " + info["native_validation_detail"]["reason"])
+        print("Use rules inspect for rule details and limitations.")
         print("Use targets discover --json for exact paths, exclusions and blockers.")
         print("No scanner executed; candidate counts are not measured scan coverage. Excluded subtree contents are not counted.")
     return 2 if report["state"] == "blocked" else 0
+
+
+def show_rules(paths: Paths, *, as_json: bool = False) -> int:
+    from sentinel.rule_inventory import RuleInventoryError, inspect_rules
+    from sentinel.rule_validation import current_validation_status
+    validation = current_validation_status(paths)
+    try:
+        data = inspect_rules(paths.root)
+    except RuleInventoryError as exc:
+        if as_json:
+            print(json.dumps({"state": "unavailable", "error": str(exc), "execution_coverage": "not_measured", "native_validation": validation["state"], "native_validation_detail": validation}))
+        else:
+            print(f"Rule inventory unavailable: {exc} | Native validation: {validation['state']}", file=sys.stderr)
+        return 2
+    data["native_validation"] = validation["state"]
+    data["native_validation_detail"] = validation
+    if as_json:
+        print(json.dumps(data, indent=2, ensure_ascii=True))
+        return 0
+    header("BLACKSMITH SENTINEL — LOCAL RULE INVENTORY")
+    for scanner in ("semgrep", "gitleaks"):
+        entry = data[scanner]
+        print(f"{label(scanner)}: {entry['local_rule_count']} configured local rules")
+        for rule in entry["rules"]:
+            print(f"  {rule['id']} — {rule['message']}")
+            if scanner == "semgrep":
+                print(f"    {', '.join(rule['languages'])} | {rule['severity']} | {rule['limitations']}")
+        print(f"  Config SHA-256: {entry['sha256']}")
+    print("Gitleaks upstream defaults configured: " + str(data["gitleaks"]["upstream_defaults"]))
+    print("Native rule validation: " + data["native_validation"] + " — " + validation["reason"])
+    for limitation in data["limitations"]:
+        print("  - " + limitation)
+    return 0
+
+
+def show_rule_validation(paths: Paths, *, as_json: bool = False) -> int:
+    from sentinel.rule_validation import validate_rules
+    if not as_json:
+        header("BLACKSMITH SENTINEL — NATIVE RULE VALIDATION")
+        print("Testing bundled synthetic fixtures only; no project scan or installation.", flush=True)
+    data = validate_rules(paths)
+    if as_json:
+        print(json.dumps(data, indent=2))
+    else:
+        print(f"State: {data['state'].upper()}")
+        if 'scanner_version' in data:
+            print(f"Semgrep: {data['scanner_version']}")
+        if 'positive_matched' in data:
+            print(f"Positive matches: {data['positive_matched']}/{data['positive_expected']}")
+            negative = data["negative_passed"]
+            print(f"Negative controls passed: {negative if negative is not None else 'unverified'}/{data['negative_expected']}")
+            print(f"Rule/language pairs matched: {data['rule_language_pairs_matched']}/{data['expected_rule_language_pairs']}")
+            print(f"Native errors: {data['native_errors']} | Skipped: {data['native_skipped']}")
+            if data["missing_fixtures"]:
+                print("Missing fixtures: " + ", ".join(data["missing_fixtures"]))
+            if data["native_error_types"]:
+                print("Native error types: " + ", ".join(data["native_error_types"]))
+            for key in ('missed', 'unexpected'):
+                for finding in data[key]:
+                    print(f"  {key}: {finding['fixture']}:{finding['line']} — {finding['rule']}")
+        if 'error' in data:
+            print(data['error'])
+        if 'evidence' in data:
+            print(f"Evidence: {data['evidence']}")
+        print("Fixture acceptance only; not project coverage or a security clearance.")
+    return 0 if data['state'] == 'passed' else 2
 
 
 def show_scanners() -> int:
@@ -546,6 +684,10 @@ def run(args: argparse.Namespace, paths: Paths | None = None) -> int:
         return show_paths(paths)
     if command == "scanners":
         return show_scanners()
+    if command == "rules":
+        if args.rules_action == "validate":
+            return show_rule_validation(paths, as_json=args.json)
+        return show_rules(paths, as_json=args.json)
     if command == "projects":
         from sentinel.projects import load, save, select, add
         with operation_lock(paths):
