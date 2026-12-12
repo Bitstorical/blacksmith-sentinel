@@ -1,5 +1,5 @@
 """File purpose: SEC-3.1 normalized, redacted, report-only security summary.
-Version/date: SENT-STD.3.7 / 2026-12-12
+Version/date: SENT-STD.3.9A.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -487,6 +487,23 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
                               "finding_count": meta.get("finding_count"),
                               "warning_count": len([w for w in analysis_warnings if w["tool"] == tool]),
                               "analysis_warnings": [w for w in analysis_warnings if w["tool"] == tool]}
+        if project_root is not None and tool in SCANNERS:
+            from coverage_evidence import current_evidence, has_known_gap
+            # Only the current usable check and matching retained-report digest
+            # may contribute native coverage, never stale historical results.
+            execution = meta.get("execution")
+            check_states[tool]["execution_complete"] = bool(fresh and usable and isinstance(execution, dict)
+                and type(execution.get("batches_planned")) is int and execution["batches_planned"] > 0
+                and execution.get("batches_completed") == execution["batches_planned"])
+            coverage = current_evidence(execution, tool,
+                                        current=bool(fresh and usable and meta.get("report_sha256")),
+                                        inventory_directory=report_dir / tool)
+            if coverage is not None:
+                check_states[tool]["source_coverage"] = coverage
+                check_states[tool]["native_evidence_complete"] = coverage["native_evidence_complete"]
+                check_states[tool]["actual_analysis_coverage"] = "not_established"
+                if has_known_gap(coverage):
+                    check_states[tool]["coverage_complete"] = False
         if tool == "offline-ai":
             check_states[tool]["coverage_complete"] = False
             check_states[tool]["target_assessment"] = "not_assessed"
@@ -523,12 +540,13 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
             item['context'] = finding_context(item, project_root)
     mandatory = SCANNERS if ledger_mode else expected
     if applicability is not None:
+        from coverage_evidence import native_evidence_available
         mandatory = tuple(tool for tool, row in applicability.items() if row["required"] and row["state"] != "not_applicable")
         for tool, row in applicability.items():
             check = check_states[tool]
             check["applicability"] = row["state"]
             check["required"] = row["required"]
-            check["actual_coverage"] = "not_measured"
+            check["actual_coverage"] = "limited_native_evidence" if native_evidence_available(check.get("source_coverage")) else "not_measured"
             if row["state"] not in {"applicable", "independent"}:
                 check["coverage_complete"] = False
             if isinstance(checks.get(tool), dict) and isinstance(checks[tool].get("diagnostic"), str) and checks[tool]["diagnostic"] in {"managed_binary_missing", "integrity_verification", "approval_or_runtime", "runtime_or_version", "scope_or_configuration"}:
@@ -577,7 +595,8 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
         summary['dependency_advisory_groups'] = list(groups.values())
     if applicability is not None:
         summary["applicability"] = applicability
-        summary["actual_source_coverage"] = "not_measured"
+        summary["actual_source_coverage"] = "limited_native_evidence" if any(native_evidence_available(row.get("source_coverage")) for row in check_states.values()) else "not_measured"
+        summary["actual_analysis_coverage"] = "not_established"
         summary["check_coverage"] = summary["coverage"]
         summary["required_checks"] = list(mandatory)
         summary["required_checks_incomplete"] = [tool for tool in mandatory if not check_states[tool].get("coverage_complete")]
@@ -593,7 +612,7 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
              "| Check | Last execution | Report state | Current inputs? | Complete coverage? |",
              "| --- | --- | --- | --- | --- |"]
     if applicability is not None:
-        lines[2] = f"Report: **generated**. Check-level coverage: **{summary['coverage']}**. Actual file-level coverage: **not measured**. Gate: **informational/manual**."
+        lines[2] = f"Report: **generated**. Check-level coverage: **{summary['coverage']}**. Actual file-level coverage: **{summary['actual_source_coverage'].replace('_', ' ')}**. Gate: **informational/manual**."
         lines = [line.replace("Missing coverage: **", "Missing coverage findings: **") for line in lines]
         lines[-2:] = ["| Check | Last execution | Report state | Current inputs? | Check evidence complete? |", "| --- | --- | --- | --- | --- |"]
     for tool, row in sorted(check_states.items()):
@@ -620,6 +639,52 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
             if row.get('represented_manifest_count'):
                 lines.append(f"\n{tool}: {row['represented_manifest_count']} npm manifests represented by matching selected lockfile declarations; native package coverage not measured.")
         lines.extend(["", "Inspect project discovery for unselected paths. Rule coverage and actual file-level coverage are separate from check completion."])
+        lines.extend(["", "## Native source coverage evidence", "",
+                      "Native-reported targets, workflow completion events and package inventories do not prove full analysis. Finding locations are lower-bound evidence only. Unknown does not mean clean or skipped. Counts concern the selected inventory at execution time; excluded subtree contents are not counted.", "",
+                      "| Scanner | Selected | Explicitly submitted | Native target / package source reported (non-partial) | Finding only | Partial | Native skipped | Unknown |",
+                      "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"])
+        for tool in SCANNERS:
+            cov = check_states.get(tool, {}).get("source_coverage")
+            if not cov:
+                lines.append(f"| {tool} | — | — | — | — | — | — | — |")
+                continue
+            c = cov["state_counts"]
+            reported = c["native_target_reported"] + c["native_package_source_reported"]
+            submitted = cov["submitted_explicit"] if cov["submitted_explicit"] is not None else "directory scope"
+            lines.append(f"| {tool} | {cov['selected']} | {submitted} | {reported} | {c['finding_evidence_only']} | {c['partial']} | {c['native_skipped']} | {c['unknown']} |")
+        for tool in SCANNERS:
+            cov = check_states.get(tool, {}).get("source_coverage")
+            if not cov:
+                continue
+            if tool == "osv":
+                lines.append(f"\nOSV: {cov['native_packages_reported']} distinct reported package identities across manifests (duplicates across manifests retained); {cov['unresolved_package_records']} unresolved package records. Advisory-query completeness and expected package denominator are not established.")
+            if cov['skip_reason_counts']:
+                lines.append(f"\n{tool} native skip reasons: " + ', '.join(f'{reason} ({count})' for reason, count in sorted(cov['skip_reason_counts'].items())) + '.')
+            if cov['diagnostics']:
+                lines.append(f"\n{tool} evidence diagnostics: " + ', '.join(f'{reason} ({count})' for reason, count in sorted(cov['diagnostics'].items())) + '.')
+            if tool == "osv" and cov.get("dependency_reconciliation"):
+                dep = cov["dependency_reconciliation"]
+                lines.append(f"\nOSV literal identity reconciliation: {dep['matched_literal_identities']}/{dep['expected_literal_identities']} matched (supported literal declarations only, not a complete dependency denominator).")
+                for title, key in [("Unresolved identity reasons", "unresolved_reasons"), ("Manifest declaration types", "declaration_kinds"), ("Manifest inventory states", "manifest_states"), ("Literal match modes", "literal_match_modes"), ("Literal mismatch reasons", "literal_mismatch_reasons"), ("Conventional sibling lock compatibility (candidate only)", "candidate_lock_compatibility")]:
+                    if dep.get(key):
+                        lines.append(f"\n{title}: " + ', '.join(f'{k} ({v})' for k, v in sorted(dep[key].items())) + '.')
+            if tool == "zizmor" and cov["evidence_kind"] == "native_workflow_completion":
+                lines.append("\nZizmor: native info events report completion of the configured audit loop; individual rule execution is not established.")
+            if tool == "gitleaks":
+                lines.append("\nGitleaks: directory submission and finding locations only; trace logging is disabled because it can expose secret material. Unknown files are not classified as clean.")
+            if cov.get("inventory_state"):
+                inv = cov.get("inventory")
+                suffix = f" ({inv['records']}/{cov['selected']} records; `{tool}/{inv['file']}`)" if inv else ""
+                lines.append(f"\n{tool}: private coverage inventory {cov['inventory_state']}{suffix}.")
+            if cov["details_truncated"]:
+                lines.append(f"\n{tool}: inline path preview bounded; aggregate counts include all selected candidates.")
+        lines.extend(["", "| Scanner | Current accepted execution | Selected-input native evidence complete | Full actual analysis |", "| --- | --- | --- | --- |"])
+        for tool in SCANNERS:
+            check = check_states.get(tool, {})
+            cov = check.get("source_coverage")
+            lines.append(f"| {tool} | {'yes' if check.get('execution_complete') else 'not established'} | {'yes' if cov and cov.get('native_evidence_complete') else 'not established'} | not established |")
+        lines.extend(["", "Private run-status/check-status JSON contains bounded previews and, for new runs, digest-checked coverage inventory references. Old, failed or stale checks do not establish current native coverage."])
+
     if profile:
         lines.extend(["", "## Configured scanner targets", "",
                       "These are approved requested targets; check the state table above for verified current coverage.", "",

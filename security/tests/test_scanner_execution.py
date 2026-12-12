@@ -1,5 +1,5 @@
 """File purpose: Standard execution contract and multi-batch integration regression.
-Version/date: SENT-STD.3.8A / 2026-12-12
+Version/date: SENT-STD.3.9A / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 """
@@ -142,6 +142,34 @@ class RunnerBatchTests(unittest.TestCase):
         raw = Path(argv[argv.index('--output')+1])
         raw.write_text(json.dumps({'results':[{'check_id':'example','path':p,'start':{'line':1},'extra':{'severity':'WARNING','message':'DO_NOT_RETAIN_RAW'}} for p in paths],'errors':[]}))
         return 0
+
+    def test_native_coverage_published_only_after_all_batches(self):
+        def fake(argv, stdout, stderr, timeout):
+            targets = argv[argv.index('--no-git-ignore')+1:]
+            raw = Path(argv[argv.index('--output')+1])
+            raw.write_text(json.dumps({'results': [], 'errors': [], 'paths': {'scanned': targets, 'skipped': []}}))
+            return 0
+        with patch.object(runner, '_execute_scanner', side_effect=fake):
+            row = runner._run_one({}, 'semgrep')
+        self.assertEqual(row['state'], 'completed', row)
+        evidence = row['execution']['source_coverage']
+        self.assertEqual(evidence['state_counts']['native_target_reported'], 4)
+        self.assertEqual(evidence['submitted_explicit'], 4)
+        self.assertEqual(evidence['actual_analysis_coverage'], 'not_established')
+        self.assertEqual(evidence['accepted_batches'], row['execution']['batches_completed'])
+        self.assertEqual(evidence['inventory']['records'],4)
+        self.assertTrue((self.output.parent/evidence['inventory']['file']).is_file())
+
+    def test_native_coverage_outside_batch_preserves_previous_evidence(self):
+        def fake(argv, stdout, stderr, timeout):
+            raw = Path(argv[argv.index('--output')+1])
+            raw.write_text(json.dumps({'results': [], 'errors': [], 'paths': {'scanned': [str(self.paths[-1])], 'skipped': []}}))
+            return 0
+        with patch.object(runner, '_execute_scanner', side_effect=fake):
+            row = runner._run_one({}, 'semgrep')
+        self.assertEqual(row['state'], 'scanner_error', row)
+        self.assertEqual(self.output.read_bytes(), self.previous)
+        self.assertNotIn('source_coverage', row['execution'])
 
     def test_multi_batch_publishes_all_redacted_findings_and_metadata(self):
         with patch.object(runner,'_execute_scanner',side_effect=self.semgrep_fake):

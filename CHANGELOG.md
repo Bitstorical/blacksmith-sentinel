@@ -93,3 +93,28 @@ Full cumulative source based on v0.7.1. Independent installation/project paths, 
 ## v0.7.1 baseline
 
 Exact Semgrep version-line parsing, managed executable discovery, verified install/update/repair and rollback, individual/quick/full/offline checks, redacted findings and report consolidation.
+
+### SENT-STD.3.9 — Native coverage evidence (implementation increment)
+
+- Reconcile selected and submitted paths against native Semgrep targeting and skip metadata, OSV package inventories, and Gitleaks/Zizmor finding locations. Preserve unknown and partial states.
+- Request Semgrep verbose JSON and OSV all-package JSON for standalone scans. Preserve existing approval, output size and fingerprint checks; no scanner version changes.
+- Report bounded private per-path evidence and current aggregate coverage separately from check completion. Reject out-of-scope positive evidence and preserve prior results.
+- Add 13 regression tests and extend the operator-only native acceptance harness. Target-host validation and exhaustive coverage verification remain open.
+
+### SENT-STD.3.9A — Coverage evidence enhancement (implementation increment)
+
+- Add private bounded content-addressed per-input JSONL inventories with digest verification and referenced-history preservation; retain bounded inline previews.
+- Add conservative OSV literal identity matching and fixed unresolved-identity/manifest diagnostics; do not resolve dependency ranges or recursively follow includes.
+- Recognize version-gated Zizmor informational workflow completion evidence using a narrow validated log grammar; retain unknown when unsupported.
+- Keep Gitleaks directory execution and redaction; do not enable unsafe trace logging or infer coverage from findings/exit status.
+- Separate current completed execution, selected-input native evidence completeness and full actual analysis. Add eight coverage regression tests and extend native acceptance.
+- Scanner versions, rules, locks and licensing unchanged; native acceptance and exhaustive actual-coverage gate remain open.
+
+
+## SENT-STD.3.9A.1 — 2026-12-12
+
+- Correct literal requirements inspection for hash-qualified pins and continuations; distinguish comment-only, indirect and unsupported declarations.
+- Add numeric-release equivalence and bounded opaque per-manifest mismatch diagnostics; classify conventional sibling-lock compatibility without asserting provenance or resolving versions.
+- Add local opt-in identity lookup with inventory and manifest digest validation.
+- Explicitly select Zizmor offline mode and controlled INFO logging; recognize the pinned default-offline notice and reject unattributed completion events.
+- Extend native fixtures and six regression cases; 416 distinct tests passed across individually completed 36 groups. Full single invocation and native acceptance remain pending. No scanner version, rule, approval, lock or licensing changes.

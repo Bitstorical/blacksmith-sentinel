@@ -316,3 +316,38 @@ python3 -B security/tests/compare_assessments.py /path/to/before-snapshot /path/
 ```
 
 Each directory must contain matching `run-status.json` and `security-summary.json` from that quick run (not a later AI or single-check run). The comparison emits aggregate counts and decisions, not raw findings, paths or fingerprint values. Changed or missing fingerprints, versions, stale evidence or incomplete execution metadata are inconclusive; OSV differences can reflect advisory drift. Matching results are evidence parity only, not actual file/package coverage or a security clearance. Native acceptance remains a separate local operation.
+
+## Native coverage evidence (SENT-STD.3.9)
+
+Run the normal `./sentinel.sh scan quick --target /path/to/project --yes` command. The terminal and consolidated report distinguish selected candidates, explicit submissions (directory scope for Gitleaks), native-reported targets or manifest sources, finding-only evidence, partial, skipped and unknown inputs. `run-status.json` and `check-status.json` include bounded project-relative path evidence under `execution.source_coverage`. `security-summary.json` contains aggregate evidence for current checks only. Discovery is not execution evidence; exclusions and unsupported inputs remain visible in `targets discover --json`.
+
+Semgrep uses verbose native JSON targeting metadata, which is not proof of complete rule execution. OSV requests `--all-packages` and keeps normalized package identities and findings; the expected package denominator and successful advisory lookup for every package are not established. Gitleaks and Zizmor use finding locations only, and no finding does not prove a clean file was analyzed. Existing 8 MB output limits still apply. Full analysis coverage is not established. Older reports remain readable without new evidence.
+
+Acceptance: `python3 -B security/tests/run_standalone_regression.py`, then `python3 -B security/tests/native_scope_acceptance.py --yes --with-osv` (omit `--with-osv` to skip optional synthetic advisory lookup). No scanner installation or upgrade is performed.
+
+### Coverage evidence enhancements (SENT-STD.3.9A)
+
+New scans retain a 64 KiB bounded inline path preview (up to 10,000 records) and a separate private, content-addressed `coverage-<sha256>.jsonl` inventory beside each scanner result. Each inventory is capped at 32 MiB, with record count, byte count, digest and explicit truncation stored in the existing execution ledger. The report validates the referenced inventory without following symlinks; missing or changed inventories are disclosed. History includes referenced inventories, not arbitrary JSONL files. Older reports remain readable. Retention/pruning of unreferenced content-addressed files is a later reporting lifecycle task.
+
+OSV additionally classifies unresolved identity fields and inspects simple literal Python pins and supported npm v2/v3 lock entries. Reconciliation counts only comparable literal identities, not the full dependency population. Include/constraint references are classified, including whether a simple relative reference names an already selected manifest; Sentinel does not recursively follow, fetch, install or resolve those references. No new dependency network calls are made. Unsupported, conditional, unpinned and indirect declarations are not certified. Limits: 10,000,000 bytes per inspected manifest and 32 MiB aggregate inspection budget.
+
+For Zizmor 1.32.0 only, Sentinel recognizes the reviewed informational workflow-completion log, with exact authorized path membership and a narrow clean-log grammar. If the channel is absent, ambiguous or contaminated by unexpected diagnostics, coverage remains finding-only or unknown. This does not prove all possible audits ran. Gitleaks stays directory-based: its path-start trace precedes file opening and trace can contain sensitive material, so routine scans do not enable it. No file-level completion evidence is fabricated. Unknown/finding-only paths now keep check coverage incomplete for all primary scanners. Execution completion, native evidence completeness and exhaustive analysis are distinct.
+
+Run the existing full standalone regression and the updated native scope acceptance commands above. Target-host acceptance and exhaustive analysis coverage remain open; no scanner upgrades or reinstallation are required.
+
+
+### Coverage diagnostics correction (SENT-STD.3.9A.1)
+
+The reviewed literal requirements inspector now recognizes exact pins with SHA-256 hash options and pip-style continuations. Hash syntax recognition is not artifact verification. Plain numeric Python release versions are compared using zero-padded equivalence; other versions retain literal comparison. Per-manifest mismatch reasons distinguish missing names, unresolved native versions and differing versions. A conventional selected sibling `requirements.lock` can supply **candidate** compatibility evidence for simple numeric direct declarations, only when the exact candidate is also present in that lock's native inventory. It is not proof of lock generation provenance, the installed environment or advisory coverage. No includes are recursively opened by the inspector and no packages are installed or resolved. Comment-only manifests are distinguished from unsupported content and include-only manifests; absent native source evidence remains unknown.
+
+For a new assessment, optionally resolve the opaque mismatch IDs to private local package names and versions (prints to the terminal, no report mutation):
+
+```sh
+python3 -B security/tests/inspect_dependency_mismatches.py \
+  --target /path/to/project \
+  --status /path/to/assessment/run-status.json --show-identities
+```
+
+The lookup verifies the sidecar digest/count/size and original manifest SHA-256, and only reads still-selected manifests. Do not publish its output. For old assessments without the new mismatch IDs, rerun the scan first. Bounded mismatch samples and truncated inventories remain explicitly partial.
+
+The standalone Zizmor adapter explicitly selects offline mode and a reviewed info-level logging filter, preserving the no-advisory-network contract. The pinned completion parser accepts the exact upstream default-offline notice in its expected sequence and rejects unknown, duplicate or unattributed log events. No arbitrary warning text is persisted. Other native log formats remain unverified. Gitleaks remains unchanged; selected path records are not per-file analysis attestations. See the implementation report for the proposed bounded acceptance policy and unresolved release gate.

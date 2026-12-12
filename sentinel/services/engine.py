@@ -1,5 +1,5 @@
 """File purpose: Adapt Sentinel CLI and menu to existing SEC-3.x runner and reports.
-Version/date: SENT-STD.3.4 / 2026-12-12
+Version/date: SENT-STD.3.9A / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -149,10 +149,31 @@ class SecurityService:
         if dest.parent.is_symlink() or dest.is_symlink():
             raise ValueError("Refusing symlinked history directory")
         dest.mkdir(parents=True, mode=0o700, exist_ok=False)
+        # Archive only inventory files referenced by current/last-good evidence;
+        # never treat arbitrary target-supplied .jsonl files as report material.
+        inventories = set()
+        for filename in ("run-status.json", "check-status.json"):
+            path = source / filename
+            if path.is_symlink() or not path.is_file():
+                continue
+            try:
+                value = json.loads(path.read_text(encoding="utf-8"))
+                entries = value.get("tools", []) if filename == "run-status.json" else value.get("checks", {}).values()
+                for entry in entries:
+                    if not isinstance(entry, dict):
+                        continue
+                    for row in (entry, entry.get("last_success") or {}):
+                        cov = row.get("execution", {}).get("source_coverage", {})
+                        inv = cov.get("inventory") or {}
+                        name, scanner = inv.get("file"), cov.get("scanner")
+                        if scanner in NAMES and isinstance(name, str) and re.fullmatch(r"coverage-[0-9a-f]{64}\.jsonl", name):
+                            inventories.add(source / scanner / name)
+            except (OSError, ValueError, TypeError, AttributeError):
+                continue
         for p in source.rglob("*"):
             if p.is_symlink():
                 continue
-            if p.is_file() and p.suffix in {".json", ".md"}:
+            if p.is_file() and (p.suffix in {".json", ".md"} or p in inventories):
                 out = dest / p.relative_to(source)
                 out.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
                 shutil.copyfile(p, out); out.chmod(0o600)

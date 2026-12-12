@@ -1,5 +1,5 @@
 """File purpose: Operator-invoked SEC-3.1 scanner orchestration with fail-closed pins.
-Version/date: SENT-STD.3.7 / 2026-12-12
+Version/date: SENT-STD.3.9A.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -753,6 +753,17 @@ def _scanner_env() -> dict[str, str]:
     return environment
 
 
+def _scan_execution_env(binary, *, standalone=False):
+    name = Path(binary).name
+    if name == "semgrep":
+        return semgrep_runtime_env(binary)
+    environment = _scanner_env()
+    if standalone and name == "zizmor":
+        # Pinned INFO channel only; never inherit a caller's trace filter.
+        environment["RUST_LOG"] = "warn,zizmor=info"
+    return environment
+
+
 def _limit_scanner_output() -> None:
     resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_OUTPUT_BYTES, MAX_OUTPUT_BYTES))
 
@@ -760,7 +771,7 @@ def _limit_scanner_output() -> None:
 def _execute_scanner(command: list[str], stdout_path: Path, stderr_path: Path, timeout: int, *, cwd: Path | None = None, environment: dict[str, str] | None = None) -> int:
     with stdout_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
         if environment is None:
-            environment = semgrep_runtime_env(command[0]) if Path(command[0]).name == "semgrep" else _scanner_env()
+            environment = _scan_execution_env(command[0], standalone=SCOPE is not None)
         process = subprocess.Popen(command, cwd=cwd if cwd is not None else _scan_root(), stdout=stdout, stderr=stderr, env=environment, start_new_session=True, preexec_fn=_limit_scanner_output)
         try:
             return process.wait(timeout=timeout)
@@ -1091,7 +1102,7 @@ def _standalone_command(name: str, *, historical: bool = False) -> tuple[list[st
 def _command_semgrep(targets, output: Path, *, historical: bool):
     name = "semgrep"
     # Scope.targets supplies the same reviewed source candidates as fingerprinting.
-    return ["semgrep", "scan", "--config", str(_standalone_configs(name)[0]), "--metrics", "off", "--json", "--output", str(output), "--no-git-ignore", *[str(p) for p in targets]], output
+    return ["semgrep", "scan", "--config", str(_standalone_configs(name)[0]), "--metrics", "off", "--json", "--output", str(output), "--verbose", "--no-git-ignore", *[str(p) for p in targets]], output
 
 
 def _command_gitleaks(targets, output: Path, *, historical: bool):
@@ -1103,11 +1114,11 @@ def _command_gitleaks(targets, output: Path, *, historical: bool):
 def _command_osv(targets, output: Path, *, historical: bool):
     from standalone_scope import osv_lockfile_argument
     args = [osv_lockfile_argument(p) for p in targets]
-    return ["osv-scanner", "scan", "source", *args, "--format=json", "--output-file", str(output)], output
+    return ["osv-scanner", "scan", "source", *args, "--all-packages", "--format=json", "--output-file", str(output)], output
 
 
 def _command_zizmor(targets, output: Path, *, historical: bool):
-    return ["zizmor", "--format=json-v1", *[str(p) for p in targets]], output
+    return ["zizmor", "--offline", "--color=never", "--no-progress", "--format=json-v1", *[str(p) for p in targets]], output
 
 
 _COMMANDS = require_bindings({"semgrep": _command_semgrep, "gitleaks": _command_gitleaks, "osv": _command_osv, "zizmor": _command_zizmor}, SCANNERS, stage="standalone commands")
@@ -1159,7 +1170,7 @@ def _run_one(manifest: dict, name: str, *, historical: bool = False, comprehensi
         elif not _verified_native_install(Path(binary), config):
             raise ConfigurationError(f"{name}: installed executable digest or verified-archive receipt does not match approved pin")
         diagnostic = "runtime_or_version"
-        environment = semgrep_runtime_env(binary) if name == "semgrep" else _scanner_env()
+        environment = _scan_execution_env(binary, standalone=SCOPE is not None)
         version_check = subprocess.run([binary, config["version_argument"]], cwd=ROOT, capture_output=True, text=True, timeout=10, check=False, env=environment)
         if not _version_matches(name, config["version"], version_check):
             raise ConfigurationError(f"{name}: installed binary does not report the verified version")
@@ -1214,6 +1225,11 @@ def _run_one(manifest: dict, name: str, *, historical: bool = False, comprehensi
                 gitleaks_candidates = set(SCOPE.targets(name))
                 meta["candidate_count"] = len(gitleaks_candidates)
                 meta["scope_policy"] = "canonical_directory_pruning"
+            from coverage_evidence import CoverageCollector, CoverageError
+            coverage = CoverageCollector(name, SCOPE) if SCOPE is not None and not historical else None
+            if coverage is not None and (len(coverage.selected) != meta["candidate_count"]
+                    or (name == "gitleaks" and coverage.selected != gitleaks_candidates)):
+                raise ConfigurationError("Coverage inventory changed before execution; retry the scan")
             timeout = config.get("history_timeout_seconds", config["timeout_seconds"]) if historical else config["timeout_seconds"]
             deadline = time.monotonic() + timeout
             safe = None
@@ -1267,6 +1283,14 @@ def _run_one(manifest: dict, name: str, *, historical: bool = False, comprehensi
                     batch_safe = _safe_report(name, native, batch=batch)
                     if code != 0 and finding_count(name, batch_safe) == 0:
                         return {"tool": label, "state": "scanner_error", "exit_code": code, "report": None, "message": "Scanner returned nonzero without findings", **execution}
+                    if coverage is not None:
+                        # Only reviewed Zizmor info diagnostics; never turn on Gitleaks trace.
+                        workflow_log = None
+                        if name == "zizmor" and config["version"] == "1.32.0":
+                            workflow_log = ""
+                            if stderr_path.is_file() and stderr_path.stat().st_size <= MAX_OUTPUT_BYTES:
+                                workflow_log = stderr_path.read_bytes().decode("utf-8", errors="replace")
+                        coverage.accept(batch, native, stderr=workflow_log, version=config["version"])
                     safe = merge(name, safe, batch_safe)
                     if name == "semgrep" and len(safe["analysis_warnings"]) > MAX_SEMGREP_WARNINGS:
                         raise SemgrepAnalysisError("Semgrep warning count exceeds the reviewed limit")
@@ -1274,6 +1298,9 @@ def _run_one(manifest: dict, name: str, *, historical: bool = False, comprehensi
                     meta["failed_batch"] = meta["batches_completed"] + 1
                     meta.update(_semgrep_failure_metadata(native, batch, _scan_root()))
                     return {"tool": label, "state": "scanner_error", "exit_code": code, "report": None, "message": str(exc), **execution}
+                except CoverageError:
+                    return {"tool": label, "state": "scanner_error", "exit_code": code, "report": None,
+                            "message": "Native coverage evidence could not be reconciled", **execution}
                 except (ValueError, TypeError, KeyError, AttributeError):
                     return {"tool": label, "state": "scanner_error", "exit_code": code, "report": None,
                             "message": "Scanner JSON could not be validated", **execution}
@@ -1307,7 +1334,19 @@ def _run_one(manifest: dict, name: str, *, historical: bool = False, comprehensi
                                   "fingerprint_issue": None}
             if SCOPE is not None and attest and not provenance.get("input_fingerprint"):
                 return {"tool": label, "state": "scanner_error", "exit_code": exit_code, "report": None, "message": "Current inputs could not be verified; previous evidence preserved", **provenance, **execution}
-            _write_private_json(output, safe)
+            if coverage is not None:
+                try:
+                    meta["source_coverage"] = coverage.finish(output.parent)
+                except CoverageError:
+                    return {"tool": label, "state": "scanner_error", "exit_code": exit_code, "report": None,
+                            "message": "Native coverage inventory could not be reconciled; previous evidence preserved", **execution}
+                if meta["source_coverage"]["evidence_kind"] != "finding_locations_only":
+                    meta["coverage"] = "limited_native_evidence"
+            try:
+                _write_private_json(output, safe)
+            except (OSError, ValueError):
+                meta.pop("source_coverage", None)
+                raise
             return {"tool": label, "state": state, "exit_code": exit_code,
                     "report": str(output.relative_to(ROOT)), "finding_count": count,
                     "warning_count": len(warnings), "version": config["version"], **_revision(), **provenance, **execution}
@@ -1500,6 +1539,10 @@ def _run_selected_mode(mode: str, *, profile: str | None) -> int:
         for row in results
     ):
         return 2
+    if SCOPE is not None:
+        from coverage_evidence import has_known_gap
+        if any(has_known_gap(row.get("execution", {}).get("source_coverage")) for row in results):
+            return 2
     # Partial analysis is useful evidence but cannot satisfy the scan gate.
     if any(item["state"] in PARTIAL_STATES for item in results):
         return 2

@@ -1,5 +1,5 @@
 """File purpose: Direct headless CLI matching Blacksmith Sentinel console operations.
-Version/date: SENT-STD.3.7 / 2026-12-12
+Version/date: SENT-STD.3.9A / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -338,6 +338,24 @@ def run_scan(paths: Paths, target: str, *, yes: bool, no_interactive: bool, prof
         summary = SecurityService(paths).summary(profile=profile)
         if summary:
             print(f"Report check coverage: {summary.get('coverage', 'unknown')} · Gate: {summary.get('gate', 'unknown')}")
+            if paths.standalone and target != "ai":
+                print("Native source evidence (current retained checks; full analysis not established):")
+                for scanner in SCANNERS:
+                    cov = summary.get("check_states", {}).get(scanner, {}).get("source_coverage")
+                    if not cov:
+                        continue
+                    counts = cov["state_counts"]
+                    reported = counts["native_target_reported"] + counts["native_package_source_reported"]
+                    submitted = cov["submitted_explicit"] if cov["submitted_explicit"] is not None else "directory scope"
+                    print(f"  {scanner}: selected={cov['selected']} | submitted={submitted} | native reported={reported} | finding-only={counts['finding_evidence_only']} | partial={counts['partial']} | skipped={counts['native_skipped']} | unknown={counts['unknown']}")
+                    if cov.get("inventory_state"):
+                        inv = cov.get("inventory") or {}
+                        print(f"    Coverage inventory: {cov['inventory_state']} ({inv.get('records', 0)}/{cov['selected']} records)")
+                    if scanner == "osv":
+                        print(f"    Reported package identities (per manifest): {cov['native_packages_reported']}; full package coverage not established.")
+                        dep = cov.get("dependency_reconciliation")
+                        if dep:
+                            print(f"    Literal identities matched: {dep['matched_literal_identities']}/{dep['expected_literal_identities']} (supported declarations only); unresolved: {cov['unresolved_package_records']}")
             if "semgrep" in summary.get("partial_checks", []):
                 check = summary.get("check_states", {}).get("semgrep", {})
                 warning_label = "partial-analysis" if any(w.get("type") == "Syntax error" for w in check.get("analysis_warnings", [])) else "partial-parsing"

@@ -126,3 +126,19 @@ Available focused run log records 273 passing tests across 23 groups, including 
 - Canonicalized fixture root and introduced explicit symlink-alias inputs for CI managed-root checks. Existing executable and receipt verification assertions retained.
 - Corrected groups: 31/31 and 21/21 in direct runs, and 52/52 with the isolated long-path harness, zero skips. The subsequent full development invocation timed out; no new full aggregate claimed.
 - No production changes or native scanner executions. Final macOS full harness acceptance remains pending.
+
+## SENT-STD.3.9 validation increment
+
+Expected inventory: 402 tests in 36 groups (389 baseline plus 13 new tests). Development-host isolated group runs: 394 distinct tests passed in 35 groups; the eight-test internal lifecycle group did not complete before the development execution limit. One functional-parity attempt timed out at a 15-second group limit and passed on retry with a longer limit. Native harness correctly blocked before approved Semgrep execution because no verified native installation is available on this host. No native result is claimed. Final operator full regression and native fixture plus project assessment remain required. The previously accepted 3.8A host regression was 389/389; that does not count as execution against this new source.
+
+## SENT-STD.3.9A validation increment
+
+Expected inventory: 410 distinct tests across 36 groups (402 baseline plus eight new tests in the existing coverage group). Development-host isolated group execution completed 402 distinct tests across 35 groups, including 19/19 coverage tests, 33/33 scanner-execution tests and 11/11 functional-parity tests. The initial combined group invocation was interrupted after 16 passing groups; remaining groups were executed separately. The eight-test internal lifecycle group exceeded the development execution limit and is not counted as passed. Native scope acceptance was attempted but blocked on the unverified/missing approved Semgrep installation; no native result is claimed. No scanner upgrade, rule change or new service was authorized. Final full local regression and updated native fixture acceptance are required. Gitleaks full analysis coverage is not established; Zizmor completion parsing is native-unverified; OSV static inventory is a conservative subset. The release gate remains open.
+
+
+## SENT-STD.3.9A.1 validation increment — 2026-12-12
+
+- Existing 410-case inventory plus six corrective cases: **416 distinct tests, 36 groups**, each passed in completed isolated group runs. The first full invocation was interrupted after 24 passing groups; nine remaining lightweight groups (94 tests), functional parity (11), offline lifecycle (1), and internal lifecycle (8) all passed separately. No complete single-invocation result is claimed. No skips in completed groups.
+- Coverage group 25/25, scanner execution 33/33. New tests exercise hash-qualified/continued pins, numeric release equality and mismatch partition, conservative candidate lock compatibility, comment-only/unsupported/include state, fixed Zizmor offline notice and unattributed event rejection, and local identity lookup with changed-manifest/corrupted-inventory rejection.
+- Native scope acceptance invoked with `--yes`; blocked at approved Semgrep readiness before scanning. Native Zizmor completion, OSV hash-qualified fixture parsing, target-host full regression and new assessment parity remain unverified. No scanner download or approval change.
+- Previous operator reports establish unchanged primary finding identities and complete retained coverage inventories, but not full actual native analysis coverage. The new corrective scan is required for exact unmatched identities; no prior package names or full lock provenance can be recovered from count-only reports. No Gitleaks trace/fork or per-file process fanout was introduced.

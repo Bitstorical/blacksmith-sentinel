@@ -38,8 +38,10 @@ File purpose: Standalone release milestones and deferred roadmap. Version/date: 
 | SENT-STD.3.5A.9 | Native integration and regression acceptance | Closed for defined scope; 295 focused tests and operator-reported native harness accepted |
 | SENT-STD.3.6 | Offline AI security checks generalization | Closed for defined reference scope; 307 focused tests and operator-reported 20/20 local controls passed; target application remains unverified |
 | SENT-STD.3.7 | Extensible scanner integration architecture | Closed for defined scope; operator-reported native checks and 12/12 release-update tests passed |
-| SENT-STD.3.8 | Functional parity, integration and regression validation | Implementation complete; operator-reported native parity matched all four scanners and 184 finding IDs; target-host regression 337/389 accepted (33/35 groups); 3.8A portability correction pending final target-host full rerun |
-| SENT-STD.3.9 | Source inventory and actual scan coverage verification | Mandatory release gate; candidate discovery is not execution evidence |
+| SENT-STD.3.8 | Functional parity, integration and regression validation | Accepted including 3.8A; operator-reported native parity matched all four scanners and 184 finding IDs; full target-host regression 389/389 (35/35 groups) |
+| SENT-STD.3.9 | Source inventory and actual scan coverage verification | Native evidence contract implemented; operator confirmed baseline regression; exhaustive actual-analysis coverage remains unestablished — mandatory release gate open |
+| SENT-STD.3.9A | Coverage diagnostics, scalable inventory and workflow completion evidence | Operator reports complete path inventories and stable native findings; workflow completion channel unverified, dependency mismatch diagnostics require correction |
+| SENT-STD.3.9A.1 | Targeted workflow and Python dependency reconciliation corrections; bounded coverage policy | Implementation delivered; 416 tests passed in separate groups; full target-host regression and native acceptance pending. Gitleaks completion evidence and exhaustive analysis gate remain open |
 | SENT-STD.3.10 | Native security detection effectiveness benchmark | Mandatory release gate |
 
 ## Deferred security intelligence roadmap (not authorized for this release)
