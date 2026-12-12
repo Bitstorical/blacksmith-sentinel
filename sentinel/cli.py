@@ -1,5 +1,5 @@
 """File purpose: Direct headless CLI matching Blacksmith Sentinel console operations.
-Version/date: SENT-STD.2.1 / 2026-12-12
+Version/date: SENT-STD.3.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -62,6 +62,7 @@ COMMAND LINE REFERENCE (from repository root)
   python -m sentinel semgrep-remediation approve --sha256 <digest> --yes   Lab-only approval
   python -m sentinel semgrep-lock prepare --allow-network    Prepare wheel-only lock candidate
   python -m sentinel semgrep-lock approve --sha256 <reviewed-digest> --yes
+  python -m sentinel targets discover         Inspect discovered inputs (offline, no scan)
   python -m sentinel targets list             Show approved scan profiles (offline)
   python -m sentinel targets show backend     Inspect effective scanner targets
   python -m sentinel scan semgrep --profile backend  Target backend profile
@@ -159,6 +160,9 @@ updates, background jobs or production access is built into Sentinel.
     targets = sub.add_parser("targets", help="Read approved repository-relative scan target profiles")
     tsub = targets.add_subparsers(dest="targets_action", required=True)
     tsub.add_parser("list", help="List configured profiles; does not scan")
+    td = tsub.add_parser("discover", help="Preview standalone candidate files, manifests, workflows and blockers; no scan")
+    td.add_argument("--profile", help="Apply an explicitly selected target profile")
+    td.add_argument("--json", action="store_true", help="Print local machine-readable candidate paths and reasons")
     tshow = tsub.add_parser("show", help="Show exactly which directories each scanner will analyze")
     tshow.add_argument("profile", help="Named profile from security/configs/scan-targets.json")
     scan = sub.add_parser("scan", help="Run exactly one scanner or an explicit profile; report after any attempt")
@@ -485,6 +489,35 @@ def show_paths(paths: Paths) -> int:
     return 0 if paths.project is not None or not paths.standalone else 2
 
 
+def show_discovery(paths: Paths, *, profile: str | None = None, as_json: bool = False) -> int:
+    if not paths.standalone:
+        print("Discovery preview requires standalone mode", file=sys.stderr)
+        return 2
+    from security.scripts.standalone_scope import Scope
+    scope = Scope(paths.scan_root, paths.root, paths.profile_reports(profile))
+    if profile:
+        scope.profile = resolve_profile(paths.scan_root, profile)["targets"]
+    report = scope.summary()
+    report["profile"] = profile or "project-default"
+    if as_json:
+        print(json.dumps(report, indent=2, ensure_ascii=True))
+    else:
+        header("BLACKSMITH SENTINEL — PROJECT DISCOVERY")
+        print(f"Target: {paths.target_display} | Profile: {report['profile']}")
+        print(f"Discovery: {report['state']} | Git: {report['git']}")
+        print(f"Discovered regular files: {report['discovered_files']}")
+        print("Detected source types: " + (", ".join(f"{k} ({v})" for k, v in report['languages'].items()) or "none"))
+        print(f"Manifest candidates: {len(report['manifests'])} | Workflow candidates: {len(report['workflow_candidates'])}")
+        table(["Scanner", "Candidate files (not scanned)"],
+              [[label(k), str(len(v))] for k, v in report["scanner_candidates"].items()], [36, 30])
+        print(f"Excluded entries/subtrees: {len(report['excluded_entries'])} | Blockers: {len(report['blockers'])}")
+        for row in report["blockers"][:20]:
+            print(f"  BLOCKED: {row['path']!r}: {row['reason']}")
+        print("Use targets discover --json for exact paths, exclusions and blockers.")
+        print("No scanner executed; candidate counts are not measured scan coverage. Excluded subtree contents are not counted.")
+    return 2 if report["state"] == "blocked" else 0
+
+
 def show_scanners() -> int:
     header("BLACKSMITH SENTINEL — SCANNER PROVIDERS")
     for spec in REGISTRY.values():
@@ -541,6 +574,8 @@ def run(args: argparse.Namespace, paths: Paths | None = None) -> int:
     if command == "targets":
         if not _scope_ready(paths):
             return 2
+        if args.targets_action == "discover":
+            return show_discovery(paths, profile=args.profile, as_json=args.json)
         profiles = load_profiles(paths.scan_root)
         if args.targets_action == "list":
             table(["Profile", "Purpose"], [[name, item["description"]] for name, item in profiles.items()], [18, 90])

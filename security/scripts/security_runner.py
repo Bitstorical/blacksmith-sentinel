@@ -1,5 +1,5 @@
 """File purpose: Operator-invoked SEC-3.1 scanner orchestration with fail-closed pins.
-Version/date: SENT-STD.2.1 / 2026-12-12
+Version/date: SENT-STD.3.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -907,18 +907,16 @@ def _scanner_command(name: str, *, historical: bool = False, comprehensive: bool
 
 def _standalone_command(name: str, *, historical: bool = False) -> tuple[list[str], Path]:
     """Reuse pinned scanner CLI contracts against discovered project inputs."""
-    from standalone_scope import SKIP_DIRS
     output = REPORTS / name / ("history.json" if historical else "results.json")
     if historical:
         if not SCOPE.git_root(): raise NotApplicable("Selected directory is not a Git repository root")
         targets = []
     else:
         targets = SCOPE.targets(name)
-        if not targets: raise NotApplicable("No supported inputs discovered")
+        if not targets:
+            raise NotApplicable("No source files matching the bundled rule languages" if name == "semgrep" else "No supported inputs discovered")
     if name == "semgrep":
-        # Restrict source arguments to reviewed files; never hand the scanner the installation.
-        targets = [p for p in targets if p.suffix.lower() in {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"}]
-        if not targets: raise NotApplicable("No source files matching the bundled rule languages")
+        # Scope.targets supplies the same reviewed source candidates as fingerprinting.
         return ["semgrep", "scan", "--config", str(_standalone_configs(name)[0]), "--metrics", "off", "--json", "--output", str(output), "--no-git-ignore", *[str(p) for p in targets]], output
     if name == "gitleaks":
         root = SCOPE.root if historical else SCOPE.gitleaks_root()

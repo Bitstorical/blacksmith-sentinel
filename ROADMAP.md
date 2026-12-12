@@ -17,6 +17,21 @@ File purpose: Standalone release milestones and deferred roadmap. Version/date: 
 | SENT-STD.7 | Functional parity, integration, native and security regression acceptance | Pending final release validation |
 | v0.8.0 | Standalone release | Pending acceptance and publication approval |
 
+## SENT-STD.3 subphases
+
+| Phase | Scope | Status |
+|---|---|---|
+| SENT-STD.3.1 | Generic project and target discovery | Implemented; focused regression passed; local native acceptance pending |
+| SENT-STD.3.2 | Standardized scanner execution interface | Next; native invocation and large argument sets |
+| SENT-STD.3.3 | Generic security and code quality rules | Pending; review existing rules and provenance |
+| SENT-STD.3.4 | Scanner applicability and coverage detection | Pending |
+| SENT-STD.3.5 | Scan scope, exclusions and security boundaries | Pending; keep current fail-closed policy until validated |
+| SENT-STD.3.6 | Offline AI security checks generalization | Pending |
+| SENT-STD.3.7 | Extensible scanner integration architecture | Pending |
+| SENT-STD.3.8 | Functional parity, integration and regression validation | Pending |
+| SENT-STD.3.9 | Source inventory and actual scan coverage verification | Mandatory release gate; candidate discovery is not execution evidence |
+| SENT-STD.3.10 | Native security detection effectiveness benchmark | Mandatory release gate |
+
 ## Deferred security intelligence roadmap (not authorized for this release)
 
 SENT-INT.1 inventory existing sources/rules and network behavior; SENT-INT.2 controlled OSV offline database support; SENT-INT.3 CISA KEV and FIRST EPSS enrichment; SENT-INT.4 CWE and OWASP classification; SENT-INT.5 controlled security and quality rule management; SENT-INT.6 intelligence lifecycle, freshness and integrity; SENT-INT.7 advisory integration (deferred; no external AI connection now); SENT-INT.8 optional technology-specific providers. Scope, sequencing and source rights must be approved separately. Existing offline deterministic AI security checks are retained; no new LLM connectivity, new scanners, cloud, telemetry or automated source-code changes in the standalone release.

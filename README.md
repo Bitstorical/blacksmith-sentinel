@@ -138,6 +138,23 @@ By default Sentinel selects its installation's parent directory, not the termina
 
 Copy `sentinel.example.json` to `sentinel.json`, or initialize using `projects init`. Local configuration is ignored by Git. Relative configuration paths are relative to the installation; CLI paths are relative to the caller's directory. Explicit `--target` overrides the saved selection for one invocation. Removing registration does not delete source or reports.
 
+## Inspect project discovery (SENT-STD.3.1)
+
+Before scanning an unfamiliar project, select terminal menu **13 — Inspect Project Discovery**, or run:
+
+```sh
+./sentinel.sh targets discover --target /path/to/project/backend
+./sentinel.sh targets discover --target /path/to/project/backend --json
+```
+
+The JSON output can be saved locally with shell redirection outside the selected project directory. It contains relative file paths, so review it before sharing. No source contents, scanner calls, dependency installation or advisory requests are involved. The selected directory is the discovery boundary; a parent Git repository is not silently selected for history checks. No profile is required; `--profile NAME` optionally narrows the scanner candidates, while the overall inventory continues to describe the selected project.
+
+Discovery recursively identifies regular files, source-language candidates, common package manifests/lockfiles and GitHub Actions workflow candidates. The existing Semgrep candidate set is Python and JavaScript/TypeScript (`.py`, `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`); other source types may be discovered but are not claimed to have bundled source rules. OSV execution retains its existing reviewed manifest-name list. Additional detected manifests are discovery-only. Zizmor execution retains selected-root `.github/workflows` YAML files; nested workflow candidates are listed separately. Gitleaks candidates include eligible hidden files such as `.env`, but its native directory invocation and ignore behavior are unchanged.
+
+The preview lists excluded entries/subtrees and blockers. Excluded subtree descendants are not enumerated or counted. Existing exclusions remain in force, including the Sentinel installation, `.git`, common environments, dependencies and build/cache directories. Symlinks, nested repositories, nonregular entries, unreadable directories and the bounded entry limit still block execution; select a narrower safe project. Discovery exit 0 means enumeration completed without a known blocker; exit 2 means blocked. It never means the project passed a security assessment.
+
+Semgrep command construction and its input fingerprint now use the same source candidate set. Unrelated large assets no longer invalidate the Semgrep fingerprint; oversized eligible source files still fail closed. Ignore policy files and reviewed rule configuration are fingerprinted as well. Old Semgrep fingerprints are intentionally invalidated; rerun Semgrep after upgrading. These are candidate and freshness checks, not actual per-file scan evidence. File-level execution reconciliation and detection benchmarking remain SENT-STD.3.9 and SENT-STD.3.10. The existing summary's coverage flag describes completed/current checks, not a measured percentage of assessed source files.
+
 ## Reports
 
 ```

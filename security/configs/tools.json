@@ -12,11 +12,11 @@
       "platforms": {
         "darwin-arm64": {
           "verification_state": "verified",
-          "wheel_sha256": "a44a8f486719e69fe38c451c70b4808bed5532bbcb4c25a8dd04a74617dfcca0",
-          "artifact_sha256": "d55d4adb4d52b833eb14e2c5097131b0897fdefa85c813374477c8383a53525e",
+          "wheel_sha256": "2da51e60ae1bd9129f6a3f0e0a8144f495815c531329ddb532573bf6a2c6ed92",
+          "artifact_sha256": "c742181583861eb899ccaaf821e22ca5490a848931114ce716f861f0e7b63e58",
           "binary_sha256": null,
-          "requirements_ci": "security/configs/semgrep/requirements-darwin-arm64-py312-v1.187.0.txt",
-          "version": "1.187.0"
+          "requirements_ci": "security/configs/semgrep/requirements-darwin-arm64-py312-v1.189.0.txt",
+          "version": "1.189.0"
         },
         "darwin-amd64": {
           "verification_state": "unverified",

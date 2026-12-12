@@ -1,5 +1,5 @@
 """File purpose: Numbered Blacksmith Sentinel terminal menus and submenus.
-Version/date: SENT-STD.2.1 / 2026-12-12
+Version/date: SENT-STD.3.1 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -301,8 +301,10 @@ def interactive(paths: Paths) -> int:
         print(" 10. Select Scan Target Profile")
         print(" 11. Select / Manage Projects")
         print(" 12. Select Custom Folder (this session)")
+        if paths.standalone:
+            print("  13. Inspect Project Discovery           (read-only, no scan)")
         print("  0. Exit")
-        selected = choice("Select option [0–12]", set("0123456789") | {"10", "11", "12"})
+        selected = choice("Select option [0–13]" if paths.standalone else "Select option [0–12]", set("0123456789") | {"10", "11", "12"} | ({"13"} if paths.standalone else set()))
         if selected == "0":
             print("Blacksmith Sentinel closed. No background jobs were started.")
             return 0
@@ -345,6 +347,13 @@ def interactive(paths: Paths) -> int:
             except (OSError, ValueError) as exc:
                 print(f"Selection blocked: {exc}"); pause()
             continue
+        elif selected == "13":
+            from sentinel.cli import _scope_ready, show_discovery
+            if _scope_ready(paths):
+                try:
+                    show_discovery(paths, profile=selected_profile)
+                except (OSError, ValueError) as exc:
+                    print(f"Discovery blocked: {exc}")
         elif selected == "9":
             doctor(paths)
             section("DIRECT TERMINAL COMMANDS")

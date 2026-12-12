@@ -1,5 +1,10 @@
 # Changelog
 
+## SENT-STD.3.1 — 2026-12-12
+
+- Integrate bounded recursive project discovery, local candidate inventory, source-type and manifest/workflow identification, and explicit exclusions/blockers. Add CLI `targets discover` and terminal option 13. Preserve existing scanner boundary policy and legacy layout.
+- Align Semgrep candidate selection and source fingerprint; unrelated large assets no longer invalidate the fingerprint. Existing source fingerprint limit and scanner rule scope retained. Actual execution coverage remains unmeasured.
+
 ## SENT-STD.2.1 + SENT-LIC.1 — 2026-12-12
 
 - Separate approved Semgrep Python runtime from application runtime, discover compatible local interpreters and expose runtime readiness in terminal status. Preserve approved pins, locks, verification and rollback. Missing runtimes block installation with guided setup.
