@@ -1,0 +1,3 @@
+# Sentinel assessment policy
+
+Assess authorized trusted local projects only. Standard profiles are informational and operator-invoked. No automatic remediation, application dependency installation, external LLM or active probing is enabled. Separate severity and confidence; treat matches as potential weaknesses pending human review. Distinguish confirmed vulnerabilities, potential weaknesses, missing coverage, operational gaps, skipped checks and scanner errors. Per-project exceptions require rationale, owner, review date; expired exceptions do not suppress findings. Per-project finding status requires accountable human review. Retain only sanitized evidence and never commit reports. Do not bypass approved hashes, receipts, platform locks or version validation.

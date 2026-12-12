@@ -1,0 +1,3 @@
+# Security policy
+
+Report vulnerabilities privately to the repository owner through GitHub private vulnerability reporting if enabled or an owner-approved confidential channel. Never publish source snippets, local paths, credentials or reports. Use only authorized trusted local projects; Sentinel is not an OS sandbox or release certification tool. Scanner downloads require approval; advisory lookups may use the network. No external LLM connection or active probing is enabled in standard scans. Native fresh-clone acceptance remains pending; do not interpret partial coverage as release approval.

@@ -1,0 +1,12 @@
+# File purpose: Standalone Sentinel automation targets (independent of assessed applications).
+# Version/date: SENT-STD.2 / 2026-12-12
+# Company: Blacksmith Labs
+# Owner: Habip.D
+# Usage: make -f Makefile.sentinel security-preflight
+# Explicit transitional embedded scope: SENTINEL_ARGS=--legacy-layout
+# No scan or report can fall back implicitly to the installation directory.
+SENTINEL_ARGS ?=
+MODES := help preflight semgrep gitleaks gitleaks-history osv zizmor quick full ai report
+.PHONY: $(addprefix security-,$(MODES))
+$(addprefix security-,$(MODES)): security-%:
+	./sentinel.sh --runner $* $(SENTINEL_ARGS)

@@ -1,0 +1,89 @@
+{
+  "schema": "sentinel-scan-targets-v1",
+  "metadata": {
+    "purpose": "Explicit repository-relative scanner target definitions for BLACKSMITH SENTINEL SCAN-1.0",
+    "version_date": "v1.0.0 / 2026-11-14",
+    "company": "Blacksmith Labs",
+    "owner": "Habip.D"
+  },
+  "profiles": {
+    "application": {
+      "description": "Example application source; secrets and CI remain repository-wide",
+      "targets": {
+        "semgrep": [
+          "backend/app",
+          "frontend/src"
+        ],
+        "gitleaks": [
+          "."
+        ],
+        "osv": [
+          "backend/requirements.lock",
+          "frontend/package-lock.json"
+        ],
+        "zizmor": [
+          ".github/workflows"
+        ]
+      }
+    },
+    "backend": {
+      "description": "Backend source and tests; CI workflow analysis remains repository-wide",
+      "targets": {
+        "semgrep": [
+          "backend/app",
+          "backend/tests"
+        ],
+        "gitleaks": [
+          "backend"
+        ],
+        "osv": [
+          "backend/requirements.lock"
+        ],
+        "zizmor": [
+          ".github/workflows"
+        ]
+      }
+    },
+    "security": {
+      "description": "Sentinel and security scripts; secrets, dependencies and CI retain explicit broader scopes",
+      "targets": {
+        "semgrep": [
+          "sentinel",
+          "security/scripts",
+          "security/configs"
+        ],
+        "gitleaks": [
+          "."
+        ],
+        "osv": [
+          "backend/requirements.lock",
+          "frontend/package-lock.json"
+        ],
+        "zizmor": [
+          ".github/workflows"
+        ]
+      }
+    },
+    "repository": {
+      "description": "Broader source scope with repository-wide secrets and CI workflow checks",
+      "targets": {
+        "semgrep": [
+          "backend",
+          "frontend/src",
+          "security",
+          "sentinel"
+        ],
+        "gitleaks": [
+          "."
+        ],
+        "osv": [
+          "backend/requirements.lock",
+          "frontend/package-lock.json"
+        ],
+        "zizmor": [
+          ".github/workflows"
+        ]
+      }
+    }
+  }
+}

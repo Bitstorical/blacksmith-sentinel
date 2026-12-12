@@ -1,0 +1,13 @@
+# File purpose: Optional, manually installed Gitleaks pre-commit example.
+# Version/date: v0.1.0 / 2026-11-12
+# Company: Blacksmith Labs
+# Owner: Habip.D
+# Copy into a reviewed local pre-commit configuration only after tool pinning.
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks-security-assurance
+        name: Gitleaks working-tree review
+        entry: /path/to/blacksmith-sentinel/sentinel.sh --runner secrets --target .
+        language: system
+        pass_filenames: false

@@ -1,0 +1,8 @@
+# File purpose: Semgrep hash-locked scanner-only installation placeholder.
+# Version/date: v0.1.0 / 2026-11-12
+# Company: Blacksmith Labs
+# Owner: Habip.D
+# SEC-3.1 CI activation prerequisite. Owner must replace this comment with
+# semgrep==1.182.0 and its full transitive, platform-compatible pip lock,
+# each distribution carrying an authoritative --hash=sha256: value.
+# Keep Semgrep isolated from backend application requirements.

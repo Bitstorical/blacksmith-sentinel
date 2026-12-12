@@ -1,0 +1,15 @@
+/sentinel.json
+/.sentinel/
+/reports/
+/security/reports/
+/security/.tools/
+/security/configs/semgrep/*candidate*
+/security/configs/semgrep/*wheelhouse*
+*.log
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv*/
+.env
+.env.*
+.DS_Store

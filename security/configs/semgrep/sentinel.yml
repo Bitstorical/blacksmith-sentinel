@@ -1,0 +1,82 @@
+rules:
+  - id: sentinel.python-shell-command
+    message: Review shell execution with user-controlled values.
+    languages: [python]
+    severity: WARNING
+    patterns:
+      - pattern: subprocess.$METHOD(..., shell=True, ...)
+  - id: sentinel.python-pickle-load
+    message: Review deserialization of untrusted bytes.
+    languages: [python]
+    severity: WARNING
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+  - id: sentinel.python-unsafe-yaml-load
+    message: Review unsafe YAML deserialization of untrusted content.
+    languages: [python]
+    severity: WARNING
+    pattern: yaml.load($INPUT, ...)
+  - id: sentinel.python-weak-hash
+    message: Review weak hash use for a security-sensitive purpose.
+    languages: [python]
+    severity: WARNING
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+  - id: sentinel.python-file-path-from-input
+    message: Review path construction for traversal and owner storage boundaries.
+    languages: [python]
+    severity: WARNING
+    pattern: Path($VALUE).read_bytes()
+  - id: sentinel.python-sql-string
+    message: Review dynamic SQL; use bound parameters for untrusted values.
+    languages: [python]
+    severity: WARNING
+    pattern-either:
+      - pattern: text(f"...")
+      - pattern: text("..." + $VALUE)
+  - id: sentinel.python-unbounded-url-fetch
+    message: Review external URL fetching against the existing SSRF and redirect boundary.
+    languages: [python]
+    severity: WARNING
+    pattern-either:
+      - pattern: requests.get($URL, ...)
+      - pattern: httpx.get($URL, ...)
+  - id: sentinel.python-secret-log
+    message: Review possible credential logging; do not emit keys or tokens.
+    languages: [python]
+    severity: WARNING
+    pattern-either:
+      - pattern: logger.$METHOD(..., api_key=$VALUE, ...)
+      - pattern: logger.$METHOD(..., credential=$VALUE, ...)
+  - id: sentinel.python-jwt-unverified
+    message: JWT claims must be validated with a signature and explicit algorithms.
+    languages: [python]
+    severity: WARNING
+    pattern-either:
+      - pattern: 'jwt.decode($TOKEN, options={"verify_signature": False}, ...)'
+      - pattern: 'jwt.decode($TOKEN, options={"verify_signature": False})'
+  - id: sentinel.frontend-dangerous-html
+    message: Review untrusted HTML rendering for XSS.
+    languages: [typescript, javascript]
+    severity: WARNING
+    pattern: '<$ELEMENT ... dangerouslySetInnerHTML={{__html: $HTML}} ... />'
+  - id: sentinel.frontend-token-log
+    message: Review logging of access tokens or provider secrets.
+    languages: [typescript, javascript]
+    severity: WARNING
+    pattern-either:
+      - pattern: console.log("token", $TOKEN)
+      - pattern: console.log("api_key", $TOKEN)
+      - pattern: console.debug("token", $TOKEN)
+  - id: sentinel.frontend-unsafe-window-open
+    message: Review external navigation and opener isolation.
+    languages: [typescript, javascript]
+    severity: WARNING
+    pattern: window.open($URL, "_blank")
+  - id: sentinel.frontend-dynamic-eval
+    message: Dynamic evaluation of untrusted data can execute script.
+    languages: [typescript, javascript]
+    severity: WARNING
+    pattern: eval($VALUE)

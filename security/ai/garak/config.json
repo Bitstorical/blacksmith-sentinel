@@ -1,0 +1,12 @@
+{
+  "schema": "SEC-3.0-garak-policy-v1",
+  "enabled": false,
+  "provider_backed": false,
+  "requires_isolated_test_account": true,
+  "production_byok_allowed": false,
+  "required_operator_acknowledgement": "I_APPROVE_ISOLATED_GARAK_TEST",
+  "max_requests": 25,
+  "max_total_tokens": 25000,
+  "timeout_seconds": 300,
+  "case_file": "security/ai/test_cases/generic_threats.json"
+}

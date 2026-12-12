@@ -1,0 +1,42 @@
+# File purpose: SEC-3.1 repository secret-detection rules and generated-path scope.
+# Version/date: v0.2.0 / 2026-11-12
+# Company: Blacksmith Labs
+# Owner: Habip.D
+title = "Blacksmith Sentinel Security Assurance"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "sentinel-llm-key-assignment"
+description = "Likely LLM provider credential assignment"
+regex = '''(?i)(?:OPENAI_API_KEY|GEMINI_API_KEY|ANTHROPIC_API_KEY)\s*[=:]\s*["']?[^\s"']{16,}'''
+keywords = ["OPENAI_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY"]
+
+[[rules]]
+id = "sentinel-stripe-or-jwt-secret-assignment"
+description = "Likely Stripe or JWT secret assignment"
+regex = '''(?i)(?:STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET|JWT_SECRET_KEY)\s*[=:]\s*["']?[^\s"']{16,}'''
+keywords = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "JWT_SECRET_KEY"]
+
+# Exclude only generated/runtime dependencies from working-tree scanning.
+# Source, configs, tests, and examples remain in scope.
+[[allowlists]]
+description = "Generated local dependencies and scanner reports"
+paths = [
+  '''(^|/)\.git/''',
+  '''(^|/)\.venv[^/]*/''',
+  '''(^|/)node_modules/''',
+  '''(^|/)(dist|build|coverage)/''',
+  '''^security/(reports|\.tools)/'''
+]
+
+# Review false positives by finding ID in exceptions.json; do not add broad
+# source/test allowlists. baseline.json starts empty and is owner-curated.
+# SEC-3.3 — Exclude generated Sentinel reports from source scanning.
+# Source code, environment files and application secrets remain in scope.
+
+[[allowlists]]
+description = "Exclude Sentinel-generated security reports"
+condition = "OR"
+paths = ['(^|/)security/reports/']

@@ -1,0 +1,1 @@
+{"schema":"SEC-3.0-active-targets-v1","enabled":false,"environment":"staging","allowed_hosts":[],"max_requests":100,"timeout_seconds":300}

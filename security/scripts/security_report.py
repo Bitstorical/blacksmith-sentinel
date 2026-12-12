@@ -1,0 +1,508 @@
+"""File purpose: SEC-3.1 normalized, redacted, report-only security summary.
+Version/date: v0.4.0 / 2026-11-14
+Company: Blacksmith Labs
+Owner: Habip.D
+
+How to use this script:
+  Run `make security-report` from the repository root after operator-run checks.
+  This script reads existing reports; it does not execute scanners.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import tempfile
+import json
+import os
+import re
+import subprocess
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+REPORTS = ROOT / "security" / "reports"
+EXCEPTIONS = ROOT / "security" / "configs" / "exceptions.json"
+FINDING_STATUS = ROOT / "security" / "configs" / "finding-status.json"
+EXPECTED = {"semgrep": "semgrep/results.json", "gitleaks": "gitleaks/results.json", "gitleaks-history": "gitleaks/history.json", "osv": "osv/results.json", "zizmor": "zizmor/results.json", "offline-ai": "ai/results.json"}
+SEVERITY = {"ERROR": "high", "HIGH": "high", "CRITICAL": "critical", "WARNING": "medium", "MEDIUM": "medium", "LOW": "low", "INFO": "info", "INFORMATIONAL": "info"}
+SECRET_PATTERNS = (
+    re.compile(r"(?i)(?:sk-[A-Za-z0-9_-]{12,}|whsec_[A-Za-z0-9_-]+|sk_live_[A-Za-z0-9_-]+)"),
+    re.compile(r"(?i)(?:bearer\s+)[A-Za-z0-9._-]+"),
+    re.compile(r"(?i)(?:password|api[_-]?key|secret|token)\s*[=:]\s*[^\s,;]+"),
+)
+
+
+def redact(value: object) -> str:
+    text = str(value or "")[:1200]
+    for pattern in SECRET_PATTERNS:
+        text = pattern.sub("[REDACTED]", text)
+    return text
+
+
+def normalize_severity(value: object) -> str:
+    return SEVERITY.get(str(value or "").upper(), "unknown")
+
+
+def _finding(tool: str, category: str, severity: object, confidence: str, component: str, location: str, evidence: str, impact: str, remediation: str, kind: str = "potential_weakness") -> dict:
+    identity = "|".join((tool, category, component, location, evidence))
+    return {
+        "finding_id": "SEC3-" + hashlib.sha256(identity.encode()).hexdigest()[:12].upper(),
+        "tool": tool, "category": category, "severity": normalize_severity(severity),
+        "confidence": confidence, "kind": kind, "component": redact(component),
+        "location": redact(location), "evidence": redact(evidence),
+        "potential_impact": redact(impact), "recommended_remediation": redact(remediation),
+        "status": "Open", "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def parse_semgrep(data: dict) -> list[dict]:
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise ValueError("Semgrep results array is missing")
+    if data.get("errors"):
+        raise ValueError("Semgrep raw errors are not an approved retained-report format")
+    warnings = data.get("analysis_warnings", [])
+    if not isinstance(warnings, list) or len(warnings) > 256:
+        raise ValueError("Semgrep retained warning count or structure is invalid")
+    for warning in warnings:
+        if (not isinstance(warning, dict) or warning.get("type") != "PartialParsing"
+                or warning.get("level") != "warn" or warning.get("code") != 3
+                or not isinstance(warning.get("path"), str) or not warning["path"]
+                or not isinstance(warning.get("lines"), list)
+                or any(type(line) is not int or line <= 0 for line in warning["lines"])):
+            raise ValueError("Semgrep retained warning metadata is invalid")
+    findings = []
+    for row in data["results"]:
+        extra = row.get("extra") or {}
+        location = f"{row.get('path', '')}:{(row.get('start') or {}).get('line', '')}"
+        findings.append(_finding("semgrep", row.get("check_id", "static-analysis"), extra.get("severity"), "medium", row.get("path", "source"), location, extra.get("message", "Static-analysis match"), "Review code path and trust boundary.", "Validate and fix if exploitable."))
+    return findings
+
+
+def parse_gitleaks(data: list) -> list[dict]:
+    if not isinstance(data, list):
+        raise ValueError("Gitleaks report must be an array")
+    return [_finding("gitleaks", row.get("RuleID", "secret"), "high", "medium", row.get("File", "repository"), f"{row.get('File', '')}:{row.get('StartLine', '')}", "Potential credential; value omitted", "Credential exposure if genuine.", "Verify privately, rotate if live, and remove from history where required.") for row in data]
+
+
+def parse_osv(data: dict) -> list[dict]:
+    if not isinstance(data.get("results"), list):
+        raise ValueError("OSV results array is missing")
+    findings = []
+    for group in data["results"]:
+        source = (group.get("source") or {}).get("path", "lockfile")
+        for package in group.get("packages", []):
+            info = package.get("package") or {}
+            name, version = info.get("name", "unknown"), info.get("version", "unknown")
+            for vulnerability in package.get("vulnerabilities", []):
+                fixed = sorted({event["fixed"] for affected in vulnerability.get("affected", []) for item in affected.get("ranges", []) for event in item.get("events", []) if isinstance(event, dict) and event.get("fixed")} | set(vulnerability.get("fixed_versions", [])))
+                finding = _finding("osv", vulnerability.get("id", "advisory"), vulnerability.get("severity", "unknown"), "high", f"{name}@{version}", source, vulnerability.get("id", "Advisory"), "Affected dependency may be vulnerable.", "Review advisory and available fixed version; determine runtime or development exposure.")
+                finding.update(installed_version=redact(version), fixed_versions=[redact(item) for item in fixed], dependency_scope=package.get("dependency_scope", "unknown"))
+                findings.append(finding)
+    return findings
+
+
+def parse_zizmor(data: object) -> list[dict]:
+    rows = data.get("findings") if isinstance(data, dict) else data
+    if not isinstance(rows, list):
+        raise ValueError("Zizmor findings array is missing")
+    return [_finding("zizmor", row.get("ident", row.get("rule", "workflow")), row.get("severity"), str(row.get("confidence", "medium")).lower(), row.get("path", "workflow"), row.get("location", row.get("path", "workflow")), row.get("message", "Workflow finding"), "CI permission or input boundary may be unsafe.", "Review workflow and apply a focused correction.") for row in rows]
+
+
+def parse_ai(data: dict) -> list[dict]:
+    if data.get("schema") != "SEC-3.0-ai-v1" or not isinstance(data.get("cases"), list):
+        raise ValueError("Offline AI report has an unsupported shape")
+    findings = []
+    for row in data["cases"]:
+        state = row.get("state")
+        if state == "passed":
+            continue
+        if state in {"not_implemented", "unverified"}:
+            kind, severity, scenario_state = "missing_coverage", "info", "unimplemented" if state == "not_implemented" else "unverified"
+            impact = "Application behavior has not been established by this offline scenario."
+            remediation = "Implement and execute a focused application-boundary test with fake providers."
+        elif state == "skipped":
+            kind, severity, scenario_state = "skipped_check", "info", "skipped"
+            impact = "This scenario was not assessed."
+            remediation = "Review the skip reason and run the focused check when applicable."
+        elif state == "failed":
+            kind, severity, scenario_state = "potential_weakness", "medium", "failed"
+            impact = "A deterministic boundary check failed; review impact before confirming a vulnerability."
+            remediation = "Inspect the application boundary and reproduce the failure safely."
+        else:
+            raise ValueError(f"Unsupported offline AI case state: {state}")
+        # Keep the original identity inputs, including evidence text, stable.
+        finding = _finding("offline-ai", row.get("id", "ai-case"), severity, "high", row.get("surface", "AI boundary"), row.get("id", "ai-case"), row.get("reason", "Offline case failed"), impact, remediation, kind)
+        finding["scenario_state"] = scenario_state
+        findings.append(finding)
+    return findings
+
+
+PARSERS = {"semgrep": parse_semgrep, "gitleaks": parse_gitleaks, "gitleaks-history": parse_gitleaks, "osv": parse_osv, "zizmor": parse_zizmor, "offline-ai": parse_ai}
+
+
+def _load_exceptions(path: Path = EXCEPTIONS) -> list[dict]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("schema") != "SEC-3.0-exceptions-v1" or not isinstance(data.get("exceptions"), list):
+        raise ValueError("Invalid exception policy")
+    for row in data["exceptions"]:
+        if not all(row.get(key) for key in ("finding_id", "rationale", "owner", "review_date")):
+            raise ValueError("Exception requires finding_id, rationale, owner and review_date")
+        date.fromisoformat(row["review_date"])
+    return data["exceptions"]
+
+
+def _load_statuses(path: Path = FINDING_STATUS) -> list[dict]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("schema") != "SEC-3.0-finding-status-v1" or not isinstance(data.get("statuses"), list):
+        raise ValueError("Invalid finding-status policy")
+    allowed = {"Open", "Investigating", "Confirmed", "False positive", "Accepted risk", "Resolved", "Reverification required"}
+    for row in data["statuses"]:
+        if row.get("status") not in allowed or not all(row.get(key) for key in ("finding_id", "rationale", "owner", "updated_at")):
+            raise ValueError("Finding status requires ID, allowed state, rationale, owner and update date")
+        date.fromisoformat(row["updated_at"])
+    return data["statuses"]
+
+
+def _read_json(path: Path) -> object:
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError("Refusing symlinked report input")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _persist(path: Path, body: str) -> None:
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError(f"Refusing symlinked report or report directory: {path.name}")
+    fd, temporary = tempfile.mkstemp(prefix=".security-summary-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            os.fchmod(stream.fileno(), 0o600)
+            stream.write(body)
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def _revision() -> dict:
+    result = {"commit": None, "working_tree_dirty": None}
+    try:
+        cmd = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=5, check=False)
+        if cmd.returncode == 0:
+            result["commit"] = cmd.stdout.strip()
+        cmd = subprocess.run(["git", "status", "--porcelain", "--untracked-files=normal"], cwd=ROOT, capture_output=True, text=True, timeout=5, check=False)
+        if cmd.returncode == 0:
+            result["working_tree_dirty"] = bool(cmd.stdout.strip())
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return result
+
+
+def _current_fingerprint(tool: str, *, comprehensive: bool = False, profile: str | None = None) -> str | None:
+    try:
+        # Imported only for report generation, not scanner execution.
+        from security_runner import input_fingerprint
+        return input_fingerprint(tool, comprehensive=comprehensive, profile=profile)
+    except (OSError, ValueError, ImportError):
+        return None
+
+
+def _state_finding(tool: str, kind: str, evidence: str) -> dict:
+    return _finding(tool, "operational_verification" if kind == "operational_gap" else "scanner_execution",
+                    "unknown", "high", tool, EXPECTED.get(tool, tool), evidence,
+                    "Coverage cannot be established from this check.",
+                    "Review the local run status and rerun this selected check after correcting the cause.", kind)
+
+
+def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEPTIONS, *, profile: str | None = None, status_path: Path = FINDING_STATUS, project_root: Path | None = None) -> dict:
+    """Merge independently run scanners; report errors without erasing old findings.
+
+    `check-status.json` is SEC-3.2's per-check ledger. A legacy single-run
+    `run-status.json` remains supported for existing SEC-3.0/3.1 test fixtures.
+    """
+    import sys
+
+    # Prevent the read-only summary process from changing its own input tree
+    # when lazily importing the fingerprint helper.
+    sys.dont_write_bytecode = True
+    if profile is not None and project_root is None:
+        from security_runner import profile_report_directory
+        destination = profile_report_directory(profile)
+        if report_dir is not None and report_dir.resolve() != destination.resolve():
+            raise ValueError("Scan profile and report directory disagree")
+        report_dir = destination
+    elif report_dir is None:
+        report_dir = REPORTS
+    if profile and project_root is None:
+        root_reports = ROOT / "security" / "reports"
+        for directory in (root_reports, root_reports / "profiles", report_dir):
+            if directory.is_symlink():
+                raise ValueError("Refusing symlinked report directory")
+            directory.mkdir(parents=True, mode=0o700, exist_ok=True)
+            os.chmod(directory, 0o700)
+    else:
+        report_dir.mkdir(parents=True, exist_ok=True)
+        os.chmod(report_dir, 0o700)
+    findings: dict[str, dict] = {}
+    inputs: dict[str, str] = {}
+    revision = _revision()
+    last_run_path = report_dir / "run-status.json"
+    mode, last_run = "unknown", None
+    if last_run_path.exists():
+        try:
+            last_run = _read_json(last_run_path)
+            if not isinstance(last_run, dict):
+                raise ValueError("Malformed run status")
+            mode = str(last_run.get("mode", "unknown"))
+        except (ValueError, TypeError):
+            inputs["run-status"] = "malformed"
+            findings["malformed-status"] = _state_finding("run-status", "scanner_error", "Malformed last-run status metadata")
+            last_run = None
+    modes = {"quick": ("semgrep", "gitleaks", "osv", "zizmor"),
+             "full": ("semgrep", "gitleaks", "gitleaks-history", "osv", "zizmor"),
+             "ai": ("offline-ai",), "secrets": ("gitleaks",),
+             "semgrep": ("semgrep",), "gitleaks": ("gitleaks",),
+             "gitleaks-history": ("gitleaks-history",), "osv": ("osv",), "zizmor": ("zizmor",)}
+    ledger_path = report_dir / "check-status.json"
+    ledger_mode = ledger_path.exists()
+    if ledger_mode:
+        ledger = _read_json(ledger_path)
+        if not isinstance(ledger, dict) or ledger.get("schema") != "SEC-3.2-check-status-v1" or not isinstance(ledger.get("checks"), dict):
+            raise ValueError("Invalid SEC-3.2 check status ledger")
+        checks = ledger["checks"]
+        if ledger.get("scan_profile") not in {None, profile}:
+            raise ValueError("Security check status belongs to another scan profile")
+        required = ("semgrep", "gitleaks", "osv", "zizmor")
+        expected = tuple(dict.fromkeys((*required, *(name for name in EXPECTED if name in checks))))
+        mode = "combined"
+    else:
+        expected = modes.get(mode, tuple(EXPECTED))
+        checks = {row.get("tool"): row for row in last_run.get("tools", []) if isinstance(row, dict)} if isinstance(last_run, dict) and isinstance(last_run.get("tools"), list) else {}
+
+    versions: dict[str, str] = {}
+    executed: list[str] = []
+    not_run: list[str] = []
+    errors: list[str] = []
+    partial_checks: list[str] = []
+    analysis_warnings: list[dict] = []
+    check_states: dict[str, dict] = {}
+    for tool in expected:
+        meta = checks.get(tool) or {}
+        if not isinstance(meta, dict):
+            meta = {}
+        state = str(meta.get("state", "not_run"))
+        partial = state in {"completed_partial", "completed_partial_with_findings"}
+        usable = state in {"completed", "completed_with_findings", "completed_partial", "completed_partial_with_findings"}
+        report_location = report_dir / EXPECTED[tool]
+        retained = meta.get("last_success") if ledger_mode else None
+        evidence = meta if usable else retained if isinstance(retained, dict) else None
+        if partial:
+            partial_checks.append(tool)
+        if meta.get("version"):
+            versions[tool] = str(meta["version"])
+        elif isinstance(evidence, dict) and evidence.get("version"):
+            versions[tool] = str(evidence["version"])
+        if usable:
+            executed.append(tool)
+        elif state == "not_applicable":
+            inputs[tool] = "not_applicable"
+            check_states[tool] = {"state": state, "result": state, "current": False, "coverage_complete": False, "timestamp": meta.get("timestamp")}
+            continue
+        elif state == "not_run":
+            not_run.append(tool)
+        else:
+            errors.append(tool)
+            kind = "skipped_check" if state in {"disabled", "skipped"} else "operational_gap" if state == "configuration_error" else "scanner_error"
+            finding = _state_finding(tool, kind, f"Latest attempted execution: {state}")
+            findings[finding["finding_id"]] = finding
+        if not report_location.is_file():
+            inputs[tool] = "not_run" if state == "not_run" else state if not usable else "missing"
+            if usable or (not ledger_mode and state != "not_run"):
+                finding = _state_finding(tool, "operational_gap", "Expected scanner report is missing")
+                findings[finding["finding_id"]] = finding
+            check_states[tool] = {"state": state, "result": inputs[tool], "current": False,
+                                  "coverage_complete": False, "timestamp": meta.get("timestamp")}
+            continue
+        try:
+            saved_report = _read_json(report_location)
+            rows = PARSERS[tool](saved_report)
+        except (ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
+            inputs[tool] = "malformed"
+            finding = _state_finding(tool, "scanner_error", f"Unparseable retained report: {type(exc).__name__}")
+            findings[finding["finding_id"]] = finding
+            check_states[tool] = {"state": state, "result": "malformed", "current": False}
+            continue
+        # A report without matching check metadata is historical evidence, not
+        # evidence of clean current coverage. A dirty working tree is not by
+        # itself stale; compare the actual scanned file-content fingerprint.
+        fingerprint = evidence.get("input_fingerprint") if isinstance(evidence, dict) else None
+        current_fingerprint = _current_fingerprint(tool, comprehensive=(tool == "semgrep" and isinstance(evidence, dict) and evidence.get("mode") == "full"), profile=profile) if fingerprint else None
+        if tool == "offline-ai" and usable and not ledger_mode:
+            freshness, fresh = "parsed", True
+        elif fingerprint and current_fingerprint:
+            fresh = fingerprint == current_fingerprint
+            freshness = ("partial" if partial else "parsed") if fresh and usable else "previous" if fresh else "stale"
+        elif isinstance(evidence, dict) and evidence.get("commit") and revision["commit"] and evidence["commit"] != revision["commit"]:
+            freshness = "stale"
+            fresh = False
+        else:
+            freshness, fresh = "unverified", False
+        if isinstance(evidence, dict) and evidence.get("report_sha256") and evidence["report_sha256"] != _sha256(report_location):
+            freshness, fresh = "stale", False
+        if not usable and state != "not_run":
+            freshness = "previous" if freshness in {"parsed", "partial"} else freshness
+            fresh = False
+        inputs[tool] = freshness
+        if freshness in ("stale", "unverified"):
+            explanation = "Scanned input files have changed since this check" if freshness == "stale" else "No reliable source fingerprint for this retained report"
+            # Fixed-category diagnostics only; never include raw paths, file
+            # contents or secret values in the consolidated security report.
+            issue = evidence.get("fingerprint_issue") if isinstance(evidence, dict) else None
+            if freshness == "unverified" and issue in {
+                "input_inventory_unavailable", "input_inventory_too_large",
+                "input_mutated_during_hash", "inputs_changed_during_scan",
+                "scanner_outputs_not_excluded", "input_permission_denied",
+                "input_disappeared_during_hash", "input_unsupported_type",
+            }:
+                explanation += f" ({issue})"
+            finding = _state_finding(tool, "operational_gap", explanation)
+            findings[finding["finding_id"]] = finding
+        if tool == "semgrep":
+            warnings = saved_report.get("analysis_warnings", [])
+            # Only the runner's normalized warning metadata is accepted; no raw
+            # parser messages or code excerpts enter the consolidated report.
+            for warning in warnings:
+                path = redact(warning["path"])
+                lines = warning["lines"]
+                location = path + (":" + ",".join(str(line) for line in lines[:20]) if lines else "")
+                current_warning = bool(fresh and usable)
+                analysis_warnings.append({"tool": tool, "type": "PartialParsing", "path": path,
+                                          "lines": lines[:20], "scan_current": current_warning})
+                finding = _finding(tool, "partial_parsing", "info", "high", path, location,
+                                   "Semgrep could not fully parse this source file",
+                                   "Unparsed source sections are not covered by this scan.",
+                                   "Review the parser warning locally and rerun the affected source scan.",
+                                   "missing_coverage")
+                finding["scan_current"] = current_warning
+                finding["scan_commit"] = evidence.get("commit") if isinstance(evidence, dict) else None
+                finding["scan_timestamp"] = evidence.get("timestamp") if isinstance(evidence, dict) else None
+                findings[finding["finding_id"]] = finding
+            if warnings and usable and not partial:
+                # Historical/mismatched status must never certify a partial
+                # report as fully covered.
+                freshness = "partial" if freshness == "parsed" else freshness
+                partial = True
+                if tool not in partial_checks:
+                    partial_checks.append(tool)
+        inputs[tool] = freshness
+        for row in rows:
+            row["scan_current"] = bool(fresh and usable)
+            row["scan_commit"] = evidence.get("commit") if isinstance(evidence, dict) else None
+            row["scan_timestamp"] = evidence.get("timestamp") if isinstance(evidence, dict) else None
+            findings[row["finding_id"]] = row
+        check_states[tool] = {"state": state, "result": freshness, "current": bool(fresh and usable),
+                              "coverage_complete": bool(fresh and usable and not partial),
+                              "timestamp": meta.get("timestamp"), "version": meta.get("version"),
+                              "finding_count": meta.get("finding_count"),
+                              "warning_count": len([w for w in analysis_warnings if w["tool"] == tool]),
+                              "analysis_warnings": [w for w in analysis_warnings if w["tool"] == tool]}
+
+    # In ledger mode, always disclose checks that have not run; history/AI are
+    # optional and do not become mandatory simply because they exist.
+    if ledger_mode:
+        for tool in EXPECTED:
+            if tool not in inputs:
+                inputs[tool] = "not_run"
+                not_run.append(tool)
+                check_states[tool] = {"state": "not_run", "result": "not_run", "current": False}
+
+    for exception in _load_exceptions(exception_path):
+        finding = findings.get(exception["finding_id"])
+        if finding and date.fromisoformat(exception["review_date"]) >= date.today():
+            finding["status"] = "Accepted risk"
+            finding["exception"] = {key: exception[key] for key in ("rationale", "owner", "review_date")}
+    for review in _load_statuses(status_path):
+        finding = findings.get(review["finding_id"])
+        if finding:
+            finding["status"] = review["status"]
+            finding["review"] = {key: review[key] for key in ("rationale", "owner", "updated_at")}
+            if review["status"] == "Confirmed":
+                if finding["kind"] not in {"potential_weakness", "confirmed_vulnerability"}:
+                    raise ValueError("Only a potential security weakness can be confirmed as a vulnerability")
+                finding["kind"] = "confirmed_vulnerability"
+    mandatory = ("semgrep", "gitleaks", "osv", "zizmor") if ledger_mode else expected
+    complete = all(inputs.get(tool) == "parsed" and check_states.get(tool, {}).get("current") for tool in mandatory)
+    complete = complete and not any(row["kind"] in {"scanner_error", "missing_coverage", "skipped_check", "operational_gap"} and row["tool"] in mandatory for row in findings.values())
+    kinds = ("confirmed_vulnerability", "potential_weakness", "missing_coverage", "skipped_check", "scanner_error", "operational_gap")
+    counts = {kind: sum(row["kind"] == kind for row in findings.values()) for kind in kinds}
+    configured_scope_paths: dict[str, list[str]] = {}
+    if profile and project_root is None:
+        from security_runner import profile_targets
+        for scanner in ("semgrep", "gitleaks", "osv", "zizmor"):
+            configured_scope_paths[scanner] = list(profile_targets(profile, scanner))
+        configured_scope_paths["gitleaks-history"] = ["."]  # Git history cannot be narrowed by this profile.
+
+    summary = {
+        "schema": "SEC-3.0-summary-v1", "aggregation_schema": "SEC-3.2-checks-v1", "generated_at": datetime.now(timezone.utc).isoformat(),
+        "scan_timestamp": last_run.get("timestamp") if isinstance(last_run, dict) else None,
+        "scan_commit": last_run.get("commit") if isinstance(last_run, dict) else None,
+        "working_tree_dirty": revision["working_tree_dirty"], "mode": mode, "scan_profile": profile or ("project-default" if project_root is not None else "legacy-default"), "project_root": str(project_root) if project_root is not None else None, "gate": "informational",
+        "report_status": "generated", "coverage": "complete" if complete else "incomplete",
+        "executed_checks": executed, "not_run_checks": sorted(set(not_run)),
+        "failed_or_skipped_checks": errors, "partial_checks": partial_checks,
+        "analysis_warning_count": len(analysis_warnings), "analysis_warnings": analysis_warnings,
+        "scanner_versions": versions, "configured_scope_paths": configured_scope_paths,
+        "check_states": check_states, "finding_counts": counts, "inputs": inputs,
+        "findings": list(findings.values()),
+    }
+    _persist(report_dir / "security-summary.json", json.dumps(summary, indent=2) + "\n")
+    lines = ["# Security Assurance summary", "",
+             f"Report: **generated**. Coverage: **{summary['coverage']}**. Gate: **informational/manual**.",
+             f"Scope: **{profile or ('project-default' if project_root is not None else 'legacy-default')}**. Git-history checks always assess repository-wide history.", "",
+             f"Last scan: {summary['scan_timestamp'] or 'not available'}. Commit: {summary['scan_commit'] or 'not available'}. Dirty worktree: {summary['working_tree_dirty'] if summary['working_tree_dirty'] is not None else 'unknown'}.", "",
+             f"Executed checks: {', '.join(executed) or 'none'}. Partial: {', '.join(partial_checks) or 'none'}. Not run: {', '.join(summary['not_run_checks']) or 'none'}. Failed/skipped: {', '.join(errors) or 'none'}.", "",
+             f"Scanner versions: {', '.join(f'{tool} {version}' for tool, version in sorted(versions.items())) or 'not available'}.", "",
+             f"Confirmed vulnerabilities: **{counts['confirmed_vulnerability']}**. Possible weaknesses: **{counts['potential_weakness']}**. Missing coverage: **{counts['missing_coverage']}**. Skipped checks: **{counts['skipped_check']}**. Scanner errors: **{counts['scanner_error']}**. Partial parsing warnings: **{len(analysis_warnings)}**.", "",
+             "| Check | Last execution | Report state | Current inputs? | Complete coverage? |",
+             "| --- | --- | --- | --- | --- |"]
+    for tool, row in sorted(check_states.items()):
+        lines.append(f"| {tool} | {row.get('state', 'not_run')} | {row.get('result', 'not_run')} | {'yes' if row.get('current') else 'no'} | {'yes' if row.get('coverage_complete') else 'no'} |")
+    if profile:
+        lines.extend(["", "## Configured scanner targets", "",
+                      "These are approved requested targets; check the state table above for verified current coverage.", "",
+                      "| Scanner | Repository-relative targets |", "| --- | --- |"])
+        for scanner, roots in configured_scope_paths.items():
+            lines.append(f"| {scanner} | {', '.join(roots)} |")
+    if analysis_warnings:
+        lines.extend(["", "## Semgrep partial-parsing warnings", "",
+                      "These files were not fully analyzed. Findings from parsed sections remain available; coverage is incomplete.", "",
+                      "| File | Lines | Current source? |", "| --- | --- | --- |"])
+        for warning in analysis_warnings:
+            path = warning["path"].replace("|", "\\|").replace("\n", " ")
+            lines.append(f"| {path} | {', '.join(map(str, warning['lines'])) or 'unknown'} | {'yes' if warning['scan_current'] else 'no'} |")
+    lines += ["", f"Findings: {len(findings)}", "",
+              "| ID | Tool | Kind | Scenario state | Current scan? | Severity | Confidence | Status | Location | Evidence |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for item in summary["findings"]:
+        cells = [item.get(key, "—") for key in ("finding_id", "tool", "kind")] + [item.get("scenario_state", "—"), item.get("scan_current", "—")] + [item.get(key, "—") for key in ("severity", "confidence", "status", "location", "evidence")]
+        lines.append("| " + " | ".join(str(v).replace("|", "\\|").replace("\n", " ") for v in cells) + " |")
+    lines.extend(["", "A successful report is not security approval; missing, stale, or failed checks are never PASS."])
+    _persist(report_dir / "security-summary.md", "\n".join(lines) + "\n")
+    return summary
+
+
+if __name__ == "__main__":
+    import sys
+
+    # A report-only run must not create pycache files that change the source
+    # snapshot being verified.
+    sys.dont_write_bytecode = True
+    generate_report()
