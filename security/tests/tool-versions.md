@@ -1,0 +1,6 @@
+# Approved scanner versions and trust
+
+`security/configs/tools.json` is authoritative for platform pins. Status/verify are local; versions check queries upstream metadata. Use Scanner Management for approved install, verified official update, offline integrity verification, repair and retry. An upstream update alone is not approval. Native archives are checked against publisher hashes and executable hashes or verified receipts. Semgrep uses wheel-only transitive SHA-256 locks and an isolated managed environment. The included approved macOS ARM64/Python 3.12 lock targets 1.187.0; other platform/Python combinations require reviewed compatible locks. Unsupported hosts remain blocked. Do not copy a lock between platforms or bypass verification. Native installation acceptance is pending. Use `--help` for advanced release staging/verification, lock approval and isolated remediation commands.
+
+
+Internal beta v0.8.0-beta.1: the clean reconstructed source retains its historic manifest/1.187.0 lock. Native operator evidence uses the separately approved Semgrep 1.189.0 installation, which is not shipped or recreated by this delta. Do not overwrite local `tools.json`, reviewed locks or runtime receipts when upgrading. Exact provenance is recorded in `release/evidence-summary.json`.

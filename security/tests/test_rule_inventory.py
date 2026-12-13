@@ -1,6 +1,6 @@
 """File purpose: Offline local-rule catalog, fixtures and CLI regressions.
-Version/date: SENT-STD.3.5 / 2026-12-12
-Company: Blacksmith Labs
+Version/date: SENT-KP.7.3 / 2026-12-13
+Company: Black < Smith Labs
 Owner: Habip.D
 """
 import ast
@@ -27,10 +27,10 @@ FIXTURES = ROOT / 'security/tests/rule-fixtures'
 class RuleInventoryTests(unittest.TestCase):
     def test_exact_local_rule_inventory(self):
         data = inspect_rules(ROOT)
-        self.assertEqual(data['semgrep']['local_rule_count'], 21)
-        self.assertEqual(data['semgrep']['language_rule_counts'], {'python': 13, 'javascript': 8, 'typescript': 8})
+        self.assertEqual(data['semgrep']['local_rule_count'], 29)
+        self.assertEqual(data['semgrep']['language_rule_counts'], {'python': 20, 'javascript': 9, 'typescript': 9})
         self.assertEqual(data['semgrep']['general_quality_rule_count'], 4)
-        self.assertEqual(data['semgrep']['security_review_rule_count'], 17)
+        self.assertEqual(data['semgrep']['security_review_rule_count'], 25)
         self.assertEqual(data['gitleaks']['local_rule_count'], 2)
         self.assertTrue(data['gitleaks']['upstream_defaults'])
         self.assertEqual(data['native_validation'], 'pending')
@@ -49,7 +49,7 @@ class RuleInventoryTests(unittest.TestCase):
             self.skipTest('Optional developer PyYAML parser unavailable; native acceptance remains separate')
         data = inspect_rules(ROOT)
         actual = yaml.safe_load((CONFIG/'semgrep/sentinel.yml').read_text())['rules']
-        self.assertEqual(len(actual), 21)
+        self.assertEqual(len(actual), 29)
         for rule, item in zip(actual, data['semgrep']['rules']):
             for key in ('id', 'languages', 'severity', 'message'):
                 self.assertEqual(rule[key], item[key])
@@ -57,11 +57,11 @@ class RuleInventoryTests(unittest.TestCase):
         self.assertIn('pattern-not', actual[2]['patterns'][1])
 
     def test_all_rules_have_both_fixture_annotations(self):
-        expected = {r['id'] for r in inspect_rules(ROOT)['semgrep']['rules']}
-        for filename, prefix in [('sentinel.py', 'sentinel.python-'), ('sentinel.jsx', 'sentinel.frontend-'), ('sentinel.tsx', 'sentinel.frontend-')]:
+        rules = inspect_rules(ROOT)['semgrep']['rules']
+        for filename, language in [('sentinel.py', 'python'), ('sentinel.jsx', 'javascript'), ('sentinel.tsx', 'typescript')]:
             text = (FIXTURES/filename).read_text()
             for kind in ('ruleid', 'ok'):
-                self.assertEqual(set(re.findall(rf'{kind}: (sentinel\.[\w-]+)', text)), {x for x in expected if x.startswith(prefix)})
+                self.assertEqual(set(re.findall(rf'{kind}: (sentinel\.[\w.-]+)', text)), {x['id'] for x in rules if language in x['languages']})
             if filename.endswith('.py'):
                 ast.parse(text)  # syntax only; never import or execute fixture
 
@@ -136,7 +136,7 @@ class RuleInventoryTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(show_discovery(paths, as_json=True), 0)
             info = json.loads(out.getvalue())
-            self.assertEqual(info['rule_inventory']['semgrep_local_rules'], 21)
+            self.assertEqual(info['rule_inventory']['semgrep_local_rules'], 29)
             self.assertEqual(info['execution_coverage'], 'not_measured')
             self.assertFalse(paths.project_report_root.exists())
 

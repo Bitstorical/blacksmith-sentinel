@@ -1,9 +1,9 @@
 {
   "schema": "sentinel-rule-inventory-v1",
-  "revision": "SENT-INT.5",
+  "revision": "SENT-KP.7.2",
   "native_validation": "pending",
   "semgrep": {
-    "sha256": "4b228e7180db2f52b978eec63bea10c99ca380f3a118f8048784f01b0328b291",
+    "sha256": "b4a1295c2900064f0f03bc2bb63aed60c36b0ff98c2d4000cc537ede9667162f",
     "rules": [
       {
         "id": "sentinel.python-shell-command",
@@ -293,6 +293,143 @@
         "origin": "locally_authored_sent_int5",
         "provenance_status": "owner_review_pending",
         "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch"
+      },
+      {
+        "id": "sentinel.kp.jwt-time-validation-disabled",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "KP-001 jwt-time-validation-disabled",
+        "classification": "security_related_review",
+        "message": "Review explicitly disabled JWT claim validation; confirm token role and required claims.",
+        "limitations": "A flag disables a check, not proof an invalid token is accepted. Does not prove presence of required claims, key choice, or caller policy.",
+        "origin": "locally_authored_cloudflare_knowledge",
+        "provenance_status": "native_candidate_qualified_production_validation_pending",
+        "reference": "https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/WEB-PROTOCOL-AND-AUTH.md#L80-L81",
+        "source_sha256": "59d6af76ff6055f8cd25f915f6cf8058a9b31aa2c6d3c4d5402188dac0e2345a",
+        "source_commit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+        "candidate_manifest_sha256": "08598f91c4249c4db68fceeba6f804cdd10a4a2855a7f3bd289f8b97e7f99109"
+      },
+      {
+        "id": "sentinel.kp.jwt-identity-validation-disabled",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "KP-002 jwt-identity-validation-disabled",
+        "classification": "security_related_review",
+        "message": "Review explicitly disabled JWT claim validation; confirm token role and required claims.",
+        "limitations": "Issuer and audience constraints are role-dependent. Missing optional parameters alone do not trigger.",
+        "origin": "locally_authored_cloudflare_knowledge",
+        "provenance_status": "native_candidate_qualified_production_validation_pending",
+        "reference": "https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/WEB-PROTOCOL-AND-AUTH.md#L80-L81",
+        "source_sha256": "59d6af76ff6055f8cd25f915f6cf8058a9b31aa2c6d3c4d5402188dac0e2345a",
+        "source_commit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+        "candidate_manifest_sha256": "08598f91c4249c4db68fceeba6f804cdd10a4a2855a7f3bd289f8b97e7f99109"
+      },
+      {
+        "id": "sentinel.kp.http-tls-verification-disabled",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "KP-003 http-tls-verification-disabled",
+        "classification": "security_related_review",
+        "message": "Review disabled HTTP TLS certificate verification; use an appropriate trusted CA.",
+        "limitations": "Review transport configuration; actual impact depends on HTTPS use and deployment. Session attribute assignment and indirect kwargs deferred.",
+        "origin": "locally_authored_cloudflare_knowledge",
+        "provenance_status": "native_candidate_qualified_production_validation_pending",
+        "reference": "https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/ATTACK-CLASSES.md#L245-L246",
+        "source_sha256": "981e92c8a61d6027f291cc63ab174e5e6ecc4ea7f34aefc0332bf6618fe979b7",
+        "source_commit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+        "candidate_manifest_sha256": "08598f91c4249c4db68fceeba6f804cdd10a4a2855a7f3bd289f8b97e7f99109"
+      },
+      {
+        "id": "sentinel.kp.yaml-explicit-unsafe-load",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "KP-004 yaml-explicit-unsafe-load",
+        "classification": "security_related_review",
+        "message": "Review unsafe PyYAML deserialization; use a safe loader for untrusted content.",
+        "limitations": "Unsafe loader is a review lead; exploitability depends on input trust and library version. Existing broad rule may warn on legitimate use.",
+        "origin": "locally_authored_cloudflare_knowledge",
+        "provenance_status": "native_candidate_qualified_production_validation_pending",
+        "reference": "https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/ATTACK-CLASSES.md#L177-L178",
+        "source_sha256": "981e92c8a61d6027f291cc63ab174e5e6ecc4ea7f34aefc0332bf6618fe979b7",
+        "source_commit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+        "candidate_manifest_sha256": "08598f91c4249c4db68fceeba6f804cdd10a4a2855a7f3bd289f8b97e7f99109"
+      },
+      {
+        "id": "sentinel.kp.dom-html-sink",
+        "languages": [
+          "javascript",
+          "typescript"
+        ],
+        "severity": "WARNING",
+        "category": "KP-005 dom-html-sink",
+        "classification": "security_related_review",
+        "message": "Review dynamic HTML insertion for trusted input and context-appropriate sanitization.",
+        "limitations": "Potential HTML injection sink only; source trust, sanitization, browser policy and victim impact require review. Existing innerHTML and React rules stay unchanged.",
+        "origin": "locally_authored_cloudflare_knowledge",
+        "provenance_status": "native_candidate_qualified_production_validation_pending",
+        "reference": "https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/CLIENT-SIDE.md#L21-L25",
+        "source_sha256": "7b53a42545a59b3a956a1d62ea93d511e7a893a8545d91343208710203a9325a",
+        "source_commit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+        "candidate_manifest_sha256": "08598f91c4249c4db68fceeba6f804cdd10a4a2855a7f3bd289f8b97e7f99109"
+      },
+      {
+        "id": "sentinel.kp.django-autoescape-disabled",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "KP-006 django-autoescape-disabled",
+        "classification": "security_related_review",
+        "message": "Review disabled Django template autoescaping and the trust boundary of rendered values.",
+        "limitations": "Effective settings and rendering of untrusted content are not established by source pattern.",
+        "origin": "locally_authored_cloudflare_knowledge",
+        "provenance_status": "native_candidate_qualified_production_validation_pending",
+        "reference": "https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/FRAMEWORK-DEFAULTS.md#L27",
+        "source_sha256": "f06078c701b67ac345e48033e026fa3b1d25ad4e5b42f4b706a5b54dac1bc667",
+        "source_commit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+        "candidate_manifest_sha256": "08598f91c4249c4db68fceeba6f804cdd10a4a2855a7f3bd289f8b97e7f99109"
+      },
+      {
+        "id": "sentinel.kp.flask-debug-enabled",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "KP-007 flask-debug-enabled",
+        "classification": "security_related_review",
+        "message": "Review enabled Flask debug mode; ensure production deployments disable the debugger.",
+        "limitations": "Deployment reachability and Werkzeug configuration determine risk. No environment-variable inference or runtime execution.",
+        "origin": "locally_authored_cloudflare_knowledge",
+        "provenance_status": "native_candidate_qualified_production_validation_pending",
+        "reference": "https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/FRAMEWORK-DEFAULTS.md#L34",
+        "source_sha256": "f06078c701b67ac345e48033e026fa3b1d25ad4e5b42f4b706a5b54dac1bc667",
+        "source_commit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+        "candidate_manifest_sha256": "08598f91c4249c4db68fceeba6f804cdd10a4a2855a7f3bd289f8b97e7f99109"
+      },
+      {
+        "id": "sentinel.kp.model-remote-code-trust",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "KP-008 model-remote-code-trust",
+        "classification": "security_related_review",
+        "message": "Review custom model code trust; verify source, pin revision and isolate execution.",
+        "limitations": "A trust decision permitting custom code, not evidence that a model is malicious. Never load a model during validation.",
+        "origin": "locally_authored_cloudflare_knowledge",
+        "provenance_status": "native_candidate_qualified_production_validation_pending",
+        "reference": "https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/AI-AND-LLM.md#L78-L80",
+        "source_sha256": "0e70f2a50c43e995def852bec686f101104599644d8f9930743eecebfed31545",
+        "source_commit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+        "candidate_manifest_sha256": "08598f91c4249c4db68fceeba6f804cdd10a4a2855a7f3bd289f8b97e7f99109"
       }
     ]
   },
@@ -315,7 +452,7 @@
     ]
   },
   "limitations": [
-    "Eight locally authored expansion rules; four general code-quality rules. Native acceptance and owner provenance review pending.",
+    "29 local Semgrep rules: 25 security review and four general code-quality rules. Eight Cloudflare-derived candidate rules passed 42 development fixtures and comparative synthetic benchmarks; native production validation and owner release approval pending.",
     "No full taint analysis or comprehensive language/framework coverage.",
     "No upstream registry rule downloads or new scanner integration.",
     "Upstream Gitleaks rule count depends on the approved executable; not inventoried here.",

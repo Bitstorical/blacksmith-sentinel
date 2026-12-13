@@ -1,5 +1,5 @@
 """File purpose: Offline mock-only regression coverage for Blacksmith Sentinel.
-Version/date: SENT-UX.1.2 / 2026-12-13
+Version/date: SENT-UX.1.3 / 2026-12-13
 Company: BLACK< SMITH Labs
 Owner: Habip.D
 
@@ -457,20 +457,28 @@ class ScreenLifecycleTest(TempRepo):
             self.assertIn(title, screen)
         self.assertNotIn("\x1b[3J", output.getvalue())
 
-    def test_scan_output_remains_until_acknowledged(self):
+    def test_scan_result_remains_until_acknowledged(self):
         from sentinel.console import interactive
         def run_fake(*args, **kwargs):
             print("fixture scan progress")
             print("fixture diagnostic")
+            result = ScanResult("quick", Outcome(2, 0.1), Outcome(0, 0.1), "fixture-run",
+                                "failed", self.paths.reports / "security-summary.md")
+            kwargs["on_assessment"](result, 2)
             return 2
         with self.terminal() as output:
             def acknowledge(prompt):
-                self.assertIn("Press Enter to return to the menu", prompt)
-                current = output.getvalue().split(self.CLEAR)[-1]
-                self.assertIn("fixture scan progress", current)
-                self.assertIn("fixture diagnostic", current)
+                self.assertIn("press Enter to return", prompt)
+                # The old progress remains in scrollback, but no longer
+                # clutters the new assessment-result screen.
+                whole = output.getvalue()
+                self.assertIn("fixture scan progress", whole)
+                self.assertIn("fixture diagnostic", whole)
+                current = whole.split(self.CLEAR)[-1]
+                self.assertNotIn("fixture scan progress", current)
                 self.assertIn("ASSESSMENT RESULT", current)
-                self.assertIn("Assessment incomplete", current)
+                self.assertIn("Scanner execution failed or blocked", current)
+                self.assertIn("View technical diagnostics", current)
                 return ""
             with patch("sentinel.console.choice", side_effect=["1", "0"]), \
                  patch("sentinel.console.confirm", return_value=True), \
@@ -480,7 +488,8 @@ class ScreenLifecycleTest(TempRepo):
                 self.assertEqual(interactive(self.paths), 0)
             scan.assert_called_once()
             wait.assert_called_once()
-        self.assertEqual(output.getvalue().count(self.CLEAR), 4)
+        self.assertEqual(output.getvalue().count(self.CLEAR), 5)
+        self.assertNotIn("\x1b[3J", output.getvalue())
 
     def test_direct_cli_and_headless_menu_emit_no_screen_controls(self):
         from sentinel.formatting import console_header, pause

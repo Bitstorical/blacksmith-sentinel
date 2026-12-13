@@ -1,5 +1,9 @@
 # BLACKSMITH SENTINEL — Development roadmap
 
+## Current decision — SENT-KP.8 internal beta v0.8.0-beta.1
+
+SENT-KP.1–5 and 7 integrated and qualified on the documented scope; KP.6 unnecessary on measured results. SENT-UX.1.3A accepted and frozen. KP.8.1–8.4 are version, documentation, evidence and internal source distribution; KP.8.5 publication explicitly deferred by owner for hands-on evaluation. No new functional or UX work is planned. Public gate, platform scope and legal approval remain open; historical roadmap below is deferred traceability, not an active development commitment. See [release DoD](RELEASE_DOD.md) and [release notes](RELEASE_NOTES.md).
+
 ## Release closure — SENT-REL.1 (feature freeze)
 
 Prioritize the existing DoD in [RELEASE_DOD.md](RELEASE_DOD.md). STD.4–7 become blocker-only acceptance and distribution work; historical milestone detail below remains as traceability and future backlog. No new scanners/rules, external dashboard, custom CI integration or speculative refactors before the first beta. Native benchmark measured on the owner’s macOS host and previous 467-test regression owner-confirmed; first-release platform scope and bounded coverage/benchmark policy remain unapproved. CI/CT reuses existing commands; see [CI_INTEGRATION.md](CI_INTEGRATION.md). Native Windows remains a blocker if required on day one. Publish only after owner release approval. SENT-UX.1 is the final presentation-only polish; grouped menus and retained-report overview reuse existing services. Additional engines, signed rule packs and import/update mechanisms remain post-release backlog.

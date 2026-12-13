@@ -1,5 +1,5 @@
 """File purpose: Native Semgrep fixture acceptance with exact match reconciliation.
-Version/date: SENT-STD.3.5 / 2026-12-12
+Version/date: SENT-KP.7.3 / 2026-12-13
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -24,7 +24,7 @@ from sentinel.services.locking import operation_lock, OperationBusy
 from sentinel.services.versions import VersionService, _load_runner
 
 FIXTURES = {'sentinel.py': 'python', 'sentinel.jsx': 'javascript', 'sentinel.tsx': 'typescript'}
-ANNOTATION = re.compile(r'^\s*(?:#|//)\s*(ruleid|ok):\s*(sentinel\.[\w-]+)\s*$')
+ANNOTATION = re.compile(r'^\s*(?:#|//)\s*(ruleid|ok):\s*(sentinel\.[\w.-]+)\s*$')
 MAX_REPORT = 8 * 1024 * 1024
 EVIDENCE_NAME = 'native-rule-validation.json'
 

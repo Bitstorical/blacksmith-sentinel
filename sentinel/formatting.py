@@ -1,5 +1,5 @@
 """File purpose: Lightweight terminal-safe colors, tables and confirmations.
-Version/date: SENT-UX.1.2 / 2026-12-13
+Version/date: SENT-UX.1.3A / 2026-12-13
 Company: BLACK< SMITH Labs
 Owner: Habip.D
 
@@ -111,22 +111,23 @@ def clear_screen() -> bool:
     return True
 
 
-def console_header(title: str, *, version: str | None = None) -> None:
+def console_header(title: str, *, version: str | None = None, assessment: bool = False) -> None:
     """Begin a new interactive view; leave ordinary CLI headers untouched."""
     cleared = clear_screen()
     width = terminal_width()
-    print(("" if cleared else "\n") + color("=" * width, BRAND_ORANGE))
+    accent = assessment_color if assessment else lambda value, role: color(value, BRAND_ORANGE)
+    print(("" if cleared else "\n") + accent("=" * width, "brand"))
     # Compute alignment from unstyled text: ANSI color escapes occupy no
     # terminal columns. Long lines keep their content on narrow terminals.
     def leading_space(text: str) -> str:
         return " " * max(0, (width - len(text)) // 2)
 
-    wordmark = COMPANY_WORDMARK.replace("<", color("<", BRAND_ORANGE), 1)
+    wordmark = COMPANY_WORDMARK.replace("<", accent("<", "brand"), 1)
     product = "SENTINEL" + (f"  v{version}" if version else "")
     print(leading_space(COMPANY_WORDMARK) + wordmark)
     print(leading_space(product) + product)
     print(leading_space(title) + title)
-    print(color("=" * width, BRAND_ORANGE))
+    print(accent("=" * width, "brand"))
 
 def console_group(title: str) -> None:
     print("\n" + color(title, BRAND_ORANGE) + " " + "." * max(0, terminal_width() - len(title) - 1))
@@ -138,3 +139,38 @@ def console_footer(label: str = "Back to main menu") -> None:
 def display_text(value: object) -> str:
     """Do not let new overview fields inject terminal controls."""
     return "".join(c if c.isprintable() else "?" for c in str(value))
+
+
+# Assessment-only palette; unknown backgrounds retain the configured foreground.
+_ASSESSMENT_PALETTES = {
+    "light": {"brand": "130", "success": "28", "warning": "94", "high": "130", "critical": "124"},
+    "dark": {"brand": "215", "success": "114", "warning": "221", "high": "215", "critical": "203"},
+}
+
+
+def assessment_theme() -> str:
+    requested = os.environ.get("SENTINEL_TERMINAL_THEME", "auto").strip().lower()
+    if requested in ("light", "dark"):
+        return requested
+    value = os.environ.get("COLORFGBG", "").split(";")
+    if len(value) >= 2:
+        if value[-1] == "0":
+            return "dark"
+        if value[-1] in ("7", "15"):
+            return "light"
+    return "neutral"
+
+
+def assessment_color(value: object, role: str) -> str:
+    index = _ASSESSMENT_PALETTES.get(assessment_theme(), {}).get(role)
+    if index is None and role == "brand":
+        index = "130"
+    code = f"\033[38;5;{index}m" if index else "\033[1m"
+    return color(value, code)
+
+
+def assessment_group(title: str) -> None:
+    width = terminal_width()
+    print()
+    for part in textwrap.wrap(title, width=width):
+        print(assessment_color(part, "brand") + (" " + "-" * (width-len(part)-1) if len(part) < width-1 else ""))

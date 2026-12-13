@@ -1,25 +1,25 @@
-# BLACKSMITH SENTINEL — first public beta release notes (draft)
+# BLACKSMITH SENTINEL v0.8.0-beta.1 — Internal beta
 
-Target tag: `v0.8.0-beta.1`. Status: release closure in progress, not published. Existing executable version: `v0.7.1`.
+**13 December 2026 | Black < Smith Labs | Owner: Habip.D**
 
-## Product
+Feature freeze accepted. Intended for continued internal evaluation on the existing qualified development installation. No GitHub tag, public release, LinkedIn announcement or publication has been created or authorized. Public and stable-release acceptance remain separate.
 
-Standalone terminal security and code-quality review, developed for internal engineering at BLACK< SMITH Labs. Four managed scanners: Semgrep, Gitleaks, OSV-Scanner and Zizmor; 21 local source rules; local Markdown/JSON evidence; independent project context and retained history; synthetic offline AI reference checks. Headless commands support existing CI and continuous-testing workflows. No automatic updates, remediation, external AI service or public report uploads.
+## Capabilities and changes
 
-## Validation baseline
+- Four managed native scanners: Semgrep source/quality, Gitleaks working tree and explicit Git history, OSV-Scanner dependency advisories and Zizmor workflow audits. Quick/full/individual modes; offline deterministic AI reference controls only (not target AI security testing).
+- Reviewed version discovery, SHA-256 and wheel-lock verification, approved install/update/repair, rollback/recovery diagnostics, independent scanner environments and explicit authorization. No automatic update or scan on menu entry.
+- Canonical project scope, multi-project registration and named profiles; bounded discovery, batching, coverage evidence, retained history and private Markdown/JSON reporting. No target execution, automatic remediation, external LLM or server.
+- 29 local Semgrep rules (25 security, four quality). Eight Cloudflare-informed rules extend JWT time/identity checks, TLS verification, unsafe YAML loading, dynamic DOM HTML sinks, Django autoescape, Flask debug and model remote-code trust. See [RULES.md](RULES.md) for exact IDs and limitations. All active by default for applicable Semgrep inputs. Original 21 rules and other scanner configurations unchanged.
+- Production rule-ID preservation and rule-specific remediation, without weakening credential redaction. Native qualification now covers 88 assertions, 38 rule/language pairs.
+- Action-oriented interactive result: severity, quality, current vs retained evidence, coverage, testing/development/administration actions and details on demand. Light/dark contrast, safe auto fallback, NO_COLOR, aligned rows and narrow-terminal wrapping. Existing non-interactive CLI, schemas and 0/1/2 exit contract unchanged.
+- Offline regression workflow for manual dispatch and pull requests; POSIX CI matrix plus native Windows unsupported-host boundary. 44 registered groups. Actual hosted workflow execution not verified.
 
-Owner confirmed all 467 previous regression tests passed. The closure increment adds two CLI exit-contract tests; 479 expected tests in 39 groups after ten additional UX tests, final consolidated confirmation pending. Previous native rule checks: 70/70. The 136-case author-labelled benchmark was measured on macOS ARM64; Semgrep observed precision 67.24%, recall 65.00%, F1 66.10% (security-review F1 60.00%, code-quality F1 85.71%); four parser-stress cases have partial native evidence. Smaller domain benchmarks are narrow; Gitleaks no-finding paths can remain unmeasured. These are synthetic results, not general product accuracy claims. The bounded coverage and benchmark acceptance policies have not been approved.
+## Measured evidence
 
-## Known limitations
+Native candidate benchmark: 30 -> 71 correct security detections (+136.67%) on 180 synthetic security scenarios, recall 33.33% -> 78.89%, no additional labelled false positives; CPU +5.24%, scanner wall +5.20%, child peak RSS +1.45%, worker peak RSS +2.77% (paired medians). Native production fixture validation passed 88/88. Operator reported production parity exit 0, local CI/CT smoke 0/1/2, UX approval and final regression pass. Exact evidence and boundaries in [RELEASE_EVIDENCE.md](RELEASE_EVIDENCE.md).
 
-Intrafile pattern-based source review; variants may be missed and review candidates can include safe contextual patterns. Native Semgrep 1.189.0 partial-parsing limitations were reproduced with raw JSX ampersands and inline TypeScript import types; retain warnings. OSV depends on advisory and supported manifest evidence. Offline reference checks do not assess the target application. Native Windows not implemented; Linux/WSL2 and additional architectures need host qualification. Do not promise support until the release matrix is signed off.
+## Known limitations and supported-use boundary
 
-## Release closure
+Static review is not proof of exploitability or absence of vulnerabilities. Native parser limitations, unsupported languages, incomplete Gitleaks/OSV evidence, author-labelled benchmark limitations and advisory-network behavior remain. OSV may transmit package/version metadata; local source checks do not require external AI. Native Windows not implemented. macOS ARM64 existing installation exercised; Linux and other platforms require host-specific native qualification. Fresh archive contains older reviewed scanner pins and no operator runtime/approvals. Do not equate internal beta with public-release readiness or commercial-use permission. Existing [license](LICENSE.md), [notices](THIRD_PARTY_NOTICES.md) and [release gates](RELEASE_DOD.md) remain intact.
 
-Final public distribution, legal/provenance review, clean install/update/repair/recovery and final tag acceptance remain pending. See [RELEASE_DOD.md](RELEASE_DOD.md). Do not publish this draft as a completed release until those criteria are satisfied.
-
-## Feedback
-
-Report bugs and feature requests through GitHub Issues once public, using minimal synthetic reproductions and no private reports. Follow SECURITY.md for private vulnerability disclosure. Source-available under PolyForm Noncommercial 1.0.0; commercial use outside the license requires separate written permission.
-
-Terminal polish: BLACK< SMITH Labs wordmark, grouped assessment, scanner lifecycle, rule inventory, reporting, project scope and diagnostics menus. The retained-report overview is not a fresh security assessment. No automatic update check on menu entry.
+For an existing installation apply the version/docs delta only; preserve approved scanner pins and report history. For a clean install use the standalone source archive, provision trusted runtimes separately and follow the operator manual. Publication explicitly deferred.

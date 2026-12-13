@@ -1,5 +1,5 @@
 """File purpose: SEC-3.1 normalized, redacted, report-only security summary.
-Version/date: SENT-INT.5A.1 / 2026-12-12
+Version/date: SENT-KP.7.2 / 2026-12-13
 Company: BLACK< SMITH Labs
 Owner: Habip.D
 
@@ -97,6 +97,15 @@ def parse_semgrep(data: dict) -> list[dict]:
 # arbitrary scanner metadata. It is current reference guidance, not a historical
 # rule-definition attestation or a conclusion about exploitability.
 _RULE_ACTIONS = {
+    'kp.jwt-time-validation-disabled': 'Review token expiry and not-before verification; require the applicable claims.',
+    'kp.jwt-identity-validation-disabled': 'Review issuer and audience requirements for this token role.',
+    'kp.http-tls-verification-disabled': 'Enable certificate verification and configure the appropriate CA trust.',
+    'kp.yaml-explicit-unsafe-load': 'Use safe YAML loading for untrusted content.',
+    'kp.dom-html-sink': 'Prefer text rendering or a reviewed context-appropriate sanitization boundary.',
+    'kp.django-autoescape-disabled': 'Enable autoescaping; review explicit trusted HTML boundaries.',
+    'kp.flask-debug-enabled': 'Disable debug mode in production and review deployment configuration.',
+    'kp.model-remote-code-trust': 'Review model provenance, pin a trusted revision and avoid unnecessary custom code execution.',
+
     'python-shell-command': 'Prefer argument arrays without a shell; validate untrusted inputs.',
     'python-pickle-load': 'Avoid deserializing untrusted pickle data; use a constrained data format.',
     'python-unsafe-yaml-load': 'Use safe YAML loading for untrusted content.',

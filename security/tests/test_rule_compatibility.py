@@ -1,5 +1,5 @@
 """File purpose: Offline differential rule compatibility contract tests.
-Version/date: SENT-INT.5A.3 / 2026-12-12
+Version/date: SENT-KP.7.3 / 2026-12-13
 Company: Black < Smith Labs
 Owner: Habip.D
 """
@@ -180,7 +180,7 @@ class RuleCompatibilityTests(unittest.TestCase):
             with patch.object(report,'ROOT',project), patch.object(report,'inspect_rules',wraps=report.inspect_rules) as lookup:
                 out=report.semgrep_rule_summary(rows)
                 lookup.assert_called_once_with(report.INSTALLATION_ROOT)
-                self.assertEqual(len(out),21)
+                self.assertEqual(len(out),29)
                 self.assertTrue(all(r['guidance_state']=='current_shipped_reference' and r['message'] and r['limitations'] and r['remediation'] for r in out))
                 self.assertEqual([r['finding_id'] for r in rows],before)
                 # Actual Markdown generation under external project ROOT.

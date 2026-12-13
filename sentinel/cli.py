@@ -1,5 +1,5 @@
 """File purpose: Direct headless CLI matching Blacksmith Sentinel console operations.
-Version/date: SENT-REL.1 / 2026-12-13
+Version/date: SENT-UX.1.3 / 2026-12-13
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -288,48 +288,64 @@ def install(paths: Paths, scanner: str, *, update: bool, yes: bool, no_interacti
     return 0 if result.state in {"installed", "already ready"} else 2
 
 
-def run_scan(paths: Paths, target: str, *, yes: bool, no_interactive: bool, profile: str | None = None) -> int:
+def run_scan(paths: Paths, target: str, *, yes: bool, no_interactive: bool, profile: str | None = None, on_assessment=None) -> int:
     if not _scope_ready(paths):
         return 2
-    header("BLACKSMITH SENTINEL — SECURITY CHECK")
-    print(f"Scan target: {paths.target_display}")
-    print(f"Selected: {NAMES[target]}")
-    if profile:
-        if target == "ai":
+    # Menu callers already showed the operation, project, authorization and
+    # network disclosure. Keep the established headless output byte-compatible.
+    compact = on_assessment is not None and not no_interactive
+    if compact:
+        if profile and target == "ai":
             print("Offline AI checks are independent of source-code profiles", file=sys.stderr)
             return 2
-        selected = resolve_profile(paths.scan_root, profile)
-        print(f"Scan profile: {profile} — {selected['description']}")
-        for scanner, roots in selected["targets"].items():
-            print(f"  {label(scanner)}: {', '.join(roots)}")
-        print("  gitleaks-history (if selected): entire repository Git history")
-    else:
-        print("Scope: bundled synthetic references only; selected project is report context" if target == "ai" else "Scan profile: project-default (discovered project inputs)" if paths.standalone else "Scan profile: legacy-default")
-    if paths.standalone and target != "ai":
-        from security.scripts.standalone_scope import Scope
-        scope = Scope(paths.scan_root, paths.root, paths.profile_reports(profile))
         if profile:
-            scope.profile = selected["targets"]
-        applicability = scope.applicability()
-        if target in {"full", "gitleaks-history"} and applicability["gitleaks-history"]["state"] == "conditional":
-            print("Git history is not authorized for this subdirectory. Select the containing repository root explicitly for history assessment.")
-        checks = SCANNERS if target == "quick" else SINGLE_CHECKS if target == "full" else (target,)
-        print("Current applicability (discovery only):")
-        for key in checks:
-            row = applicability[key]
-            print(f"  {label(key)}: applicability={row['applicability']} | selection={row['selection']} — {row['reason']}")
-        print("Scanner readiness is not checked in this preview; actual file coverage is not measured by discovery.")
-    if target == "quick":
-        print("Selected checks: " + ", ".join(label(key) for key in SCANNERS) + ". No Git history.")
-    elif target == "full":
-        print("Selected checks: " + ", ".join(label(key) for key in SINGLE_CHECKS))
+            resolve_profile(paths.scan_root, profile)
     else:
-        print(f"Selected check: {label(target)}." if target != "ai" else "Will run deterministic synthetic reference controls; no model or target application execution.")
-    if paths.standalone and target in {"quick", "full", "osv"}:
-        print("Dependency advisory lookup may transmit package/version metadata to advisory services. Reports remain local.")
+        header("BLACKSMITH SENTINEL — SECURITY CHECK")
+        print(f"Scan target: {paths.target_display}")
+        print(f"Selected: {NAMES[target]}")
+        if profile:
+            if target == "ai":
+                print("Offline AI checks are independent of source-code profiles", file=sys.stderr)
+                return 2
+            selected = resolve_profile(paths.scan_root, profile)
+            print(f"Scan profile: {profile} — {selected['description']}")
+            for scanner, roots in selected["targets"].items():
+                print(f"  {label(scanner)}: {', '.join(roots)}")
+            print("  gitleaks-history (if selected): entire repository Git history")
+        else:
+            print("Scope: bundled synthetic references only; selected project is report context" if target == "ai" else "Scan profile: project-default (discovered project inputs)" if paths.standalone else "Scan profile: legacy-default")
+        if paths.standalone and target != "ai":
+            from security.scripts.standalone_scope import Scope
+            scope = Scope(paths.scan_root, paths.root, paths.profile_reports(profile))
+            if profile:
+                scope.profile = selected["targets"]
+            applicability = scope.applicability()
+            if target in {"full", "gitleaks-history"} and applicability["gitleaks-history"]["state"] == "conditional":
+                print("Git history is not authorized for this subdirectory. Select the containing repository root explicitly for history assessment.")
+            checks = SCANNERS if target == "quick" else SINGLE_CHECKS if target == "full" else (target,)
+            print("Current applicability (discovery only):")
+            for key in checks:
+                row = applicability[key]
+                print(f"  {label(key)}: applicability={row['applicability']} | selection={row['selection']} — {row['reason']}")
+            print("Scanner readiness is not checked in this preview; actual file coverage is not measured by discovery.")
+        if target == "quick":
+            print("Selected checks: " + ", ".join(label(key) for key in SCANNERS) + ". No Git history.")
+        elif target == "full":
+            print("Selected checks: " + ", ".join(label(key) for key in SINGLE_CHECKS))
+        else:
+            print(f"Selected check: {label(target)}." if target != "ai" else "Will run deterministic synthetic reference controls; no model or target application execution.")
+        if paths.standalone and target in {"quick", "full", "osv"}:
+            print("Dependency advisory lookup may transmit package/version metadata to advisory services. Reports remain local.")
     if (paths.standalone or target in {"quick", "full", "gitleaks-history"}) and not _approve("Start this broader security check?", yes=yes, no_interactive=no_interactive):
         print("Not started. Use --yes for headless execution.")
         return 2
+    if compact:
+        result = SecurityService(paths).scan(target, profile=profile, capture_assessment=True)
+        report_ok = (result.report_outcome.exit_code == 0 and not result.report_outcome.cancelled and not result.report_outcome.timed_out)
+        code = _assessment_exit(result, report_ok)
+        on_assessment(result, code)
+        return code
     result = SecurityService(paths).scan(target, profile=profile)
     print(f"Security check: {status(result.state)} (exit {result.outcome.exit_code}; {result.outcome.elapsed:.1f}s)")
     report_ok = (result.report_outcome.exit_code == 0 and
@@ -388,7 +404,12 @@ def run_scan(paths: Paths, target: str, *, yes: bool, no_interactive: bool, prof
     if not report_ok:
         print("Assessment incomplete: report generation failed; do not use a retained report as evidence of this invocation.", file=sys.stderr)
         return 2
-    if result.outcome.cancelled or result.outcome.timed_out:
+    return _assessment_exit(result, report_ok)
+
+
+def _assessment_exit(result, report_ok: bool) -> int:
+    """Existing exit contract, shared by text CLI and interactive renderer."""
+    if not report_ok or result.outcome.cancelled or result.outcome.timed_out:
         return 2
     return result.outcome.exit_code if result.outcome.exit_code in (0, 1) else 2
 

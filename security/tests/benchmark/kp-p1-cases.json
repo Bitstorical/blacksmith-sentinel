@@ -1,0 +1,1427 @@
+{
+  "schema": "sentinel-kp-p1-corpus-v1",
+  "version": "2026-12-13.kp1",
+  "label_policy": "Explicit security review triggers, not verified exploits or whole-file safety. Labels author-reviewed; independent adjudication pending.",
+  "cases": [
+    {
+      "id": "K001",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-time-validation-disabled",
+      "language": "python",
+      "path": "cases/K001.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Explicit verify_exp=False.",
+      "source": "import jwt\ndef read(token, key):\n    return jwt.decode(token, key, algorithms=[\"HS256\"], options={\"verify_exp\": False})\n",
+      "family": "KP-001",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-time-validation-disabled"
+      ]
+    },
+    {
+      "id": "K002",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-time-validation-disabled",
+      "language": "python",
+      "path": "cases/K002.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Explicit verify_nbf=False.",
+      "source": "import jwt\ndef read(token, key):\n    return jwt.decode(token, key, algorithms=[\"HS256\"], options={\"verify_nbf\": False})\n",
+      "family": "KP-001",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-time-validation-disabled"
+      ]
+    },
+    {
+      "id": "K003",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-time-validation-disabled",
+      "language": "python",
+      "path": "cases/K003.py",
+      "expected": true,
+      "scenario": "alias",
+      "rationale": "Aliased PyJWT import disables the relevant check.",
+      "source": "import jwt as j\ndef read(token, key):\n    return j.decode(token, key, algorithms=[\"HS256\"], options={\"verify_exp\": False})\n",
+      "family": "KP-001",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-time-validation-disabled"
+      ]
+    },
+    {
+      "id": "K004",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-time-validation-disabled",
+      "language": "python",
+      "path": "cases/K004.py",
+      "expected": true,
+      "scenario": "alias",
+      "rationale": "Direct PyJWT import disables the relevant check.",
+      "source": "from jwt import decode\ndef read(token, key):\n    return decode(token, key, algorithms=[\"HS256\"], options={\"verify_nbf\": False})\n",
+      "family": "KP-001",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-time-validation-disabled"
+      ]
+    },
+    {
+      "id": "K005",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-time-validation-disabled",
+      "language": "python",
+      "path": "cases/K005.py",
+      "expected": true,
+      "scenario": "variant",
+      "rationale": "Relevant disabled option alongside enabled signature verification.",
+      "source": "import jwt\ndef read(token, key):\n    return jwt.decode(token, key, algorithms=[\"HS256\"], options={\"verify_exp\": False, \"verify_signature\": True})\n",
+      "family": "KP-001",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-time-validation-disabled"
+      ]
+    },
+    {
+      "id": "K006",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-time-validation-disabled",
+      "language": "python",
+      "path": "cases/K006.py",
+      "expected": true,
+      "scenario": "variant",
+      "rationale": "One relevant validation flag disabled.",
+      "source": "import jwt\ndef read(token,key):\n    return jwt.decode(token,key,algorithms=[\"HS256\"],options={\"verify_exp\": True,\"verify_nbf\": False})\n",
+      "family": "KP-001",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-time-validation-disabled"
+      ]
+    },
+    {
+      "id": "K007",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-time-validation-disabled",
+      "language": "python",
+      "path": "cases/K007.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Explicitly enabled relevant check.",
+      "source": "import jwt\ndef read(token, key):\n    return jwt.decode(token, key, algorithms=[\"HS256\"], options={\"verify_exp\": True})\n",
+      "family": "KP-001",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-time-validation-disabled"
+      ]
+    },
+    {
+      "id": "K008",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-time-validation-disabled",
+      "language": "python",
+      "path": "cases/K008.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Explicitly enabled relevant check.",
+      "source": "import jwt\ndef read(token, key):\n    return jwt.decode(token, key, algorithms=[\"HS256\"], options={\"verify_nbf\": True})\n",
+      "family": "KP-001",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-time-validation-disabled"
+      ]
+    },
+    {
+      "id": "K009",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-time-validation-disabled",
+      "language": "python",
+      "path": "cases/K009.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "No explicit disabling; default/policy not asserted.",
+      "source": "import jwt\ndef read(token,key):\n    return jwt.decode(token,key,algorithms=[\"HS256\"])\n",
+      "family": "KP-001",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-time-validation-disabled"
+      ]
+    },
+    {
+      "id": "K010",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-time-validation-disabled",
+      "language": "python",
+      "path": "cases/K010.py",
+      "expected": false,
+      "scenario": "other_control",
+      "rationale": "Different control family; no relevant flag disabled.",
+      "source": "import jwt\ndef read(token, key):\n    return jwt.decode(token, key, algorithms=[\"HS256\"], options={\"verify_aud\": False})\n",
+      "family": "KP-001",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-time-validation-disabled"
+      ]
+    },
+    {
+      "id": "K011",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-time-validation-disabled",
+      "language": "python",
+      "path": "cases/K011.py",
+      "expected": false,
+      "scenario": "unrelated_api",
+      "rationale": "Unidentified decoder, not established as PyJWT.",
+      "source": "def read(decoder, token):\n    return decoder.decode(token, options={\"verify_exp\": False})\n",
+      "family": "KP-001",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-time-validation-disabled"
+      ]
+    },
+    {
+      "id": "K012",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-time-validation-disabled",
+      "language": "python",
+      "path": "cases/K012.py",
+      "expected": false,
+      "scenario": "contextual_negative",
+      "rationale": "Unused option dict, not passed to decoder.",
+      "source": "import jwt\noptions_example = {\"verify_nbf\": False}\ndef read(token,key):\n    return jwt.decode(token,key,algorithms=[\"HS256\"])\n",
+      "family": "KP-001",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-time-validation-disabled"
+      ]
+    },
+    {
+      "id": "K013",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-identity-validation-disabled",
+      "language": "python",
+      "path": "cases/K013.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Explicit verify_iss=False.",
+      "source": "import jwt\ndef read(token, key):\n    return jwt.decode(token, key, algorithms=[\"HS256\"], options={\"verify_iss\": False})\n",
+      "family": "KP-002",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-identity-validation-disabled"
+      ]
+    },
+    {
+      "id": "K014",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-identity-validation-disabled",
+      "language": "python",
+      "path": "cases/K014.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Explicit verify_aud=False.",
+      "source": "import jwt\ndef read(token, key):\n    return jwt.decode(token, key, algorithms=[\"HS256\"], options={\"verify_aud\": False})\n",
+      "family": "KP-002",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-identity-validation-disabled"
+      ]
+    },
+    {
+      "id": "K015",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-identity-validation-disabled",
+      "language": "python",
+      "path": "cases/K015.py",
+      "expected": true,
+      "scenario": "alias",
+      "rationale": "Aliased PyJWT import disables the relevant check.",
+      "source": "import jwt as j\ndef read(token, key):\n    return j.decode(token, key, algorithms=[\"HS256\"], options={\"verify_iss\": False})\n",
+      "family": "KP-002",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-identity-validation-disabled"
+      ]
+    },
+    {
+      "id": "K016",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-identity-validation-disabled",
+      "language": "python",
+      "path": "cases/K016.py",
+      "expected": true,
+      "scenario": "alias",
+      "rationale": "Direct PyJWT import disables the relevant check.",
+      "source": "from jwt import decode\ndef read(token, key):\n    return decode(token, key, algorithms=[\"HS256\"], options={\"verify_aud\": False})\n",
+      "family": "KP-002",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-identity-validation-disabled"
+      ]
+    },
+    {
+      "id": "K017",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-identity-validation-disabled",
+      "language": "python",
+      "path": "cases/K017.py",
+      "expected": true,
+      "scenario": "variant",
+      "rationale": "Relevant disabled option alongside enabled signature verification.",
+      "source": "import jwt\ndef read(token, key):\n    return jwt.decode(token, key, algorithms=[\"HS256\"], options={\"verify_iss\": False, \"verify_signature\": True})\n",
+      "family": "KP-002",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-identity-validation-disabled"
+      ]
+    },
+    {
+      "id": "K018",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-identity-validation-disabled",
+      "language": "python",
+      "path": "cases/K018.py",
+      "expected": true,
+      "scenario": "variant",
+      "rationale": "One relevant validation flag disabled.",
+      "source": "import jwt\ndef read(token,key):\n    return jwt.decode(token,key,algorithms=[\"HS256\"],options={\"verify_iss\": True,\"verify_aud\": False})\n",
+      "family": "KP-002",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-identity-validation-disabled"
+      ]
+    },
+    {
+      "id": "K019",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-identity-validation-disabled",
+      "language": "python",
+      "path": "cases/K019.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Explicitly enabled relevant check.",
+      "source": "import jwt\ndef read(token, key):\n    return jwt.decode(token, key, algorithms=[\"HS256\"], options={\"verify_iss\": True})\n",
+      "family": "KP-002",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-identity-validation-disabled"
+      ]
+    },
+    {
+      "id": "K020",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-identity-validation-disabled",
+      "language": "python",
+      "path": "cases/K020.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Explicitly enabled relevant check.",
+      "source": "import jwt\ndef read(token, key):\n    return jwt.decode(token, key, algorithms=[\"HS256\"], options={\"verify_aud\": True})\n",
+      "family": "KP-002",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-identity-validation-disabled"
+      ]
+    },
+    {
+      "id": "K021",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-identity-validation-disabled",
+      "language": "python",
+      "path": "cases/K021.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "No explicit disabling; default/policy not asserted.",
+      "source": "import jwt\ndef read(token,key):\n    return jwt.decode(token,key,algorithms=[\"HS256\"])\n",
+      "family": "KP-002",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-identity-validation-disabled"
+      ]
+    },
+    {
+      "id": "K022",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-identity-validation-disabled",
+      "language": "python",
+      "path": "cases/K022.py",
+      "expected": false,
+      "scenario": "other_control",
+      "rationale": "Different control family; no relevant flag disabled.",
+      "source": "import jwt\ndef read(token, key):\n    return jwt.decode(token, key, algorithms=[\"HS256\"], options={\"verify_exp\": False})\n",
+      "family": "KP-002",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-identity-validation-disabled"
+      ]
+    },
+    {
+      "id": "K023",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-identity-validation-disabled",
+      "language": "python",
+      "path": "cases/K023.py",
+      "expected": false,
+      "scenario": "unrelated_api",
+      "rationale": "Unidentified decoder, not established as PyJWT.",
+      "source": "def read(decoder, token):\n    return decoder.decode(token, options={\"verify_iss\": False})\n",
+      "family": "KP-002",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-identity-validation-disabled"
+      ]
+    },
+    {
+      "id": "K024",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.jwt-identity-validation-disabled",
+      "language": "python",
+      "path": "cases/K024.py",
+      "expected": false,
+      "scenario": "contextual_negative",
+      "rationale": "Unused option dict, not passed to decoder.",
+      "source": "import jwt\noptions_example = {\"verify_aud\": False}\ndef read(token,key):\n    return jwt.decode(token,key,algorithms=[\"HS256\"])\n",
+      "family": "KP-002",
+      "source_document": "WEB-PROTOCOL-AND-AUTH.md",
+      "matching_rule_ids": [
+        "sentinel.kp.jwt-identity-validation-disabled"
+      ]
+    },
+    {
+      "id": "K025",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.http-tls-verification-disabled",
+      "language": "python",
+      "path": "cases/K025.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Requests GET explicitly disables TLS verification.",
+      "source": "import requests\ndef fetch(url):\n    return requests.get(url, verify=False)\n",
+      "family": "KP-003",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.http-tls-verification-disabled"
+      ]
+    },
+    {
+      "id": "K026",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.http-tls-verification-disabled",
+      "language": "python",
+      "path": "cases/K026.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Requests POST explicit disablement.",
+      "source": "import requests\ndef send(url):\n    return requests.post(url, verify=False, timeout=2)\n",
+      "family": "KP-003",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.http-tls-verification-disabled"
+      ]
+    },
+    {
+      "id": "K027",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.http-tls-verification-disabled",
+      "language": "python",
+      "path": "cases/K027.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "HTTPX explicit disablement.",
+      "source": "import httpx\ndef fetch(url):\n    return httpx.get(url, verify=False)\n",
+      "family": "KP-003",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.http-tls-verification-disabled"
+      ]
+    },
+    {
+      "id": "K028",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.http-tls-verification-disabled",
+      "language": "python",
+      "path": "cases/K028.py",
+      "expected": true,
+      "scenario": "alias",
+      "rationale": "Aliased HTTPX client disables verification.",
+      "source": "import httpx as h\ndef client():\n    return h.Client(verify=False)\n",
+      "family": "KP-003",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.http-tls-verification-disabled"
+      ]
+    },
+    {
+      "id": "K029",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.http-tls-verification-disabled",
+      "language": "python",
+      "path": "cases/K029.py",
+      "expected": true,
+      "scenario": "alias",
+      "rationale": "Async HTTPX client disables verification.",
+      "source": "from httpx import AsyncClient\ndef client():\n    return AsyncClient(verify=False)\n",
+      "family": "KP-003",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.http-tls-verification-disabled"
+      ]
+    },
+    {
+      "id": "K030",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.http-tls-verification-disabled",
+      "language": "python",
+      "path": "cases/K030.py",
+      "expected": true,
+      "scenario": "variant",
+      "rationale": "Requests generic method disables verification.",
+      "source": "from requests import request\ndef fetch(url):\n    return request(\"GET\", url, verify=False)\n",
+      "family": "KP-003",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.http-tls-verification-disabled"
+      ]
+    },
+    {
+      "id": "K031",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.http-tls-verification-disabled",
+      "language": "python",
+      "path": "cases/K031.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Explicit verification.",
+      "source": "import requests\ndef fetch(url):\n    return requests.get(url, verify=True)\n",
+      "family": "KP-003",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.http-tls-verification-disabled"
+      ]
+    },
+    {
+      "id": "K032",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.http-tls-verification-disabled",
+      "language": "python",
+      "path": "cases/K032.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Custom CA path, not explicit disablement.",
+      "source": "import requests\ndef fetch(url):\n    return requests.get(url, verify=\"/etc/ssl/certs/custom.pem\")\n",
+      "family": "KP-003",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.http-tls-verification-disabled"
+      ]
+    },
+    {
+      "id": "K033",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.http-tls-verification-disabled",
+      "language": "python",
+      "path": "cases/K033.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "No explicit disablement.",
+      "source": "import httpx\ndef client():\n    return httpx.Client()\n",
+      "family": "KP-003",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.http-tls-verification-disabled"
+      ]
+    },
+    {
+      "id": "K034",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.http-tls-verification-disabled",
+      "language": "python",
+      "path": "cases/K034.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Explicit verification.",
+      "source": "import httpx\ndef client():\n    return httpx.AsyncClient(verify=True)\n",
+      "family": "KP-003",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.http-tls-verification-disabled"
+      ]
+    },
+    {
+      "id": "K035",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.http-tls-verification-disabled",
+      "language": "python",
+      "path": "cases/K035.py",
+      "expected": false,
+      "scenario": "unrelated_api",
+      "rationale": "Unrelated method.",
+      "source": "def check(client):\n    return client.inspect(verify=False)\n",
+      "family": "KP-003",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.http-tls-verification-disabled"
+      ]
+    },
+    {
+      "id": "K036",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.http-tls-verification-disabled",
+      "language": "python",
+      "path": "cases/K036.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "No explicit disablement; other HTTP risks out of scope.",
+      "source": "import requests\ndef fetch(url):\n    return requests.get(url, timeout=3)\n",
+      "family": "KP-003",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.http-tls-verification-disabled"
+      ]
+    },
+    {
+      "id": "K037",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.yaml-explicit-unsafe-load",
+      "language": "python",
+      "path": "cases/K037.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Explicit unsafe PyYAML API.",
+      "source": "import yaml\ndef parse(raw):\n    return yaml.unsafe_load(raw)\n",
+      "family": "KP-004",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.yaml-explicit-unsafe-load",
+        "sentinel.python-unsafe-yaml-load"
+      ]
+    },
+    {
+      "id": "K038",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.yaml-explicit-unsafe-load",
+      "language": "python",
+      "path": "cases/K038.py",
+      "expected": true,
+      "scenario": "alias",
+      "rationale": "Aliased unsafe load.",
+      "source": "import yaml as y\ndef parse(raw):\n    return y.unsafe_load(raw)\n",
+      "family": "KP-004",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.yaml-explicit-unsafe-load",
+        "sentinel.python-unsafe-yaml-load"
+      ]
+    },
+    {
+      "id": "K039",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.yaml-explicit-unsafe-load",
+      "language": "python",
+      "path": "cases/K039.py",
+      "expected": true,
+      "scenario": "alias",
+      "rationale": "Direct imported unsafe load.",
+      "source": "from yaml import unsafe_load\ndef parse(raw):\n    return unsafe_load(raw)\n",
+      "family": "KP-004",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.yaml-explicit-unsafe-load",
+        "sentinel.python-unsafe-yaml-load"
+      ]
+    },
+    {
+      "id": "K040",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.yaml-explicit-unsafe-load",
+      "language": "python",
+      "path": "cases/K040.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Explicit UnsafeLoader; existing broad YAML rule eligible.",
+      "source": "import yaml\ndef parse(raw):\n    return yaml.load(raw, Loader=yaml.UnsafeLoader)\n",
+      "family": "KP-004",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.yaml-explicit-unsafe-load",
+        "sentinel.python-unsafe-yaml-load"
+      ]
+    },
+    {
+      "id": "K041",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.yaml-explicit-unsafe-load",
+      "language": "python",
+      "path": "cases/K041.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Explicit legacy unsafe Loader; existing broad rule eligible.",
+      "source": "import yaml\ndef parse(raw):\n    return yaml.load(raw, yaml.Loader)\n",
+      "family": "KP-004",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.yaml-explicit-unsafe-load",
+        "sentinel.python-unsafe-yaml-load"
+      ]
+    },
+    {
+      "id": "K042",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.yaml-explicit-unsafe-load",
+      "language": "python",
+      "path": "cases/K042.py",
+      "expected": true,
+      "scenario": "variant",
+      "rationale": "Direct imported unsafe loader.",
+      "source": "from yaml import load, UnsafeLoader\ndef parse(raw):\n    return load(raw, Loader=UnsafeLoader)\n",
+      "family": "KP-004",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.yaml-explicit-unsafe-load",
+        "sentinel.python-unsafe-yaml-load"
+      ]
+    },
+    {
+      "id": "K043",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.yaml-explicit-unsafe-load",
+      "language": "python",
+      "path": "cases/K043.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Safe load API.",
+      "source": "import yaml\ndef parse(raw):\n    return yaml.safe_load(raw)\n",
+      "family": "KP-004",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.yaml-explicit-unsafe-load",
+        "sentinel.python-unsafe-yaml-load"
+      ]
+    },
+    {
+      "id": "K044",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.yaml-explicit-unsafe-load",
+      "language": "python",
+      "path": "cases/K044.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Explicit SafeLoader.",
+      "source": "import yaml\ndef parse(raw):\n    return yaml.load(raw, Loader=yaml.SafeLoader)\n",
+      "family": "KP-004",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.yaml-explicit-unsafe-load",
+        "sentinel.python-unsafe-yaml-load"
+      ]
+    },
+    {
+      "id": "K045",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.yaml-explicit-unsafe-load",
+      "language": "python",
+      "path": "cases/K045.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Explicit CSafeLoader.",
+      "source": "import yaml\ndef parse(raw):\n    return yaml.load(raw, yaml.CSafeLoader)\n",
+      "family": "KP-004",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.yaml-explicit-unsafe-load",
+        "sentinel.python-unsafe-yaml-load"
+      ]
+    },
+    {
+      "id": "K046",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.yaml-explicit-unsafe-load",
+      "language": "python",
+      "path": "cases/K046.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Direct imported safe loader.",
+      "source": "from yaml import safe_load\ndef parse(raw):\n    return safe_load(raw)\n",
+      "family": "KP-004",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.yaml-explicit-unsafe-load",
+        "sentinel.python-unsafe-yaml-load"
+      ]
+    },
+    {
+      "id": "K047",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.yaml-explicit-unsafe-load",
+      "language": "python",
+      "path": "cases/K047.py",
+      "expected": false,
+      "scenario": "unrelated_api",
+      "rationale": "Unrelated object; PyYAML identity not established.",
+      "source": "def parse(other, raw):\n    return other.unsafe_load(raw)\n",
+      "family": "KP-004",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.yaml-explicit-unsafe-load",
+        "sentinel.python-unsafe-yaml-load"
+      ]
+    },
+    {
+      "id": "K048",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.yaml-explicit-unsafe-load",
+      "language": "python",
+      "path": "cases/K048.py",
+      "expected": false,
+      "scenario": "contextual_negative",
+      "rationale": "Serialization, not unsafe loading.",
+      "source": "import yaml\ndef parse(raw):\n    return yaml.safe_dump(raw)\n",
+      "family": "KP-004",
+      "source_document": "ATTACK-CLASSES.md",
+      "matching_rule_ids": [
+        "sentinel.kp.yaml-explicit-unsafe-load",
+        "sentinel.python-unsafe-yaml-load"
+      ]
+    },
+    {
+      "id": "K049",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "javascript",
+      "path": "cases/K049.js",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Dynamic outerHTML assignment.",
+      "source": "function render(html) { document.body.outerHTML = html; }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K050",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "javascript",
+      "path": "cases/K050.js",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Dynamic insertAdjacentHTML sink.",
+      "source": "function render(node, html) { node.insertAdjacentHTML(\"beforeend\", html); }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K051",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "javascript",
+      "path": "cases/K051.js",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Dynamic document.write sink.",
+      "source": "function render(html) { document.write(html); }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K052",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "javascript",
+      "path": "cases/K052.js",
+      "expected": true,
+      "scenario": "variant",
+      "rationale": "Dynamic document.writeln sink.",
+      "source": "function render(html) { document.writeln(html); }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K053",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "javascript",
+      "path": "cases/K053.js",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Text assignment, not an HTML sink.",
+      "source": "function render(html) { document.body.textContent = html; }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K054",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "javascript",
+      "path": "cases/K054.js",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Text insertion.",
+      "source": "function render(node, html) { node.insertAdjacentText(\"beforeend\", html); }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K055",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "javascript",
+      "path": "cases/K055.js",
+      "expected": false,
+      "scenario": "contextual_negative",
+      "rationale": "Read only, no HTML sink.",
+      "source": "function render(node) { return node.outerHTML; }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K056",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "javascript",
+      "path": "cases/K056.js",
+      "expected": false,
+      "scenario": "contextual_negative",
+      "rationale": "Fixed trusted literal; contextual negative for dynamic-content review.",
+      "source": "function render() { document.write(\"<p>Fixed text</p>\"); }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K057",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "typescript",
+      "path": "cases/K057.ts",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Dynamic outerHTML assignment.",
+      "source": "function render(html: string) { document.body.outerHTML = html; }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K058",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "typescript",
+      "path": "cases/K058.ts",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Dynamic insertAdjacentHTML sink.",
+      "source": "function render(node: Element, html: string) { node.insertAdjacentHTML(\"beforeend\", html); }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K059",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "typescript",
+      "path": "cases/K059.ts",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Dynamic document.write sink.",
+      "source": "function render(html: string) { document.write(html); }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K060",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "typescript",
+      "path": "cases/K060.ts",
+      "expected": true,
+      "scenario": "variant",
+      "rationale": "Dynamic document.writeln sink.",
+      "source": "function render(html: string) { document.writeln(html); }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K061",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "typescript",
+      "path": "cases/K061.ts",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Text assignment, not an HTML sink.",
+      "source": "function render(html: string) { document.body.textContent = html; }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K062",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "typescript",
+      "path": "cases/K062.ts",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Text insertion.",
+      "source": "function render(node: Element, html: string) { node.insertAdjacentText(\"beforeend\", html); }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K063",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "typescript",
+      "path": "cases/K063.ts",
+      "expected": false,
+      "scenario": "contextual_negative",
+      "rationale": "Read only, no HTML sink.",
+      "source": "function render(node: Element) { return node.outerHTML; }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K064",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.dom-html-sink",
+      "language": "typescript",
+      "path": "cases/K064.ts",
+      "expected": false,
+      "scenario": "contextual_negative",
+      "rationale": "Fixed trusted literal; contextual negative for dynamic-content review.",
+      "source": "function render() { document.write(\"<p>Fixed text</p>\"); }\n",
+      "family": "KP-005",
+      "source_document": "CLIENT-SIDE.md",
+      "matching_rule_ids": [
+        "sentinel.kp.dom-html-sink"
+      ]
+    },
+    {
+      "id": "K065",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.django-autoescape-disabled",
+      "language": "python",
+      "path": "cases/K065.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Django template Engine explicit disablement.",
+      "source": "from django.template import Engine\ndef build():\n    return Engine(autoescape=False)\n",
+      "family": "KP-006",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.django-autoescape-disabled"
+      ]
+    },
+    {
+      "id": "K066",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.django-autoescape-disabled",
+      "language": "python",
+      "path": "cases/K066.py",
+      "expected": true,
+      "scenario": "alias",
+      "rationale": "Aliased Django Engine disablement.",
+      "source": "from django.template import Engine as TemplateEngine\ndef build():\n    return TemplateEngine(autoescape=False)\n",
+      "family": "KP-006",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.django-autoescape-disabled"
+      ]
+    },
+    {
+      "id": "K067",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.django-autoescape-disabled",
+      "language": "python",
+      "path": "cases/K067.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Django backend settings explicitly disable autoescaping.",
+      "source": "TEMPLATES = [{\"BACKEND\": \"django.template.backends.django.DjangoTemplates\", \"OPTIONS\": {\"autoescape\": False}}]\n",
+      "family": "KP-006",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.django-autoescape-disabled"
+      ]
+    },
+    {
+      "id": "K068",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.django-autoescape-disabled",
+      "language": "python",
+      "path": "cases/K068.py",
+      "expected": true,
+      "scenario": "variant",
+      "rationale": "Django settings with additional options.",
+      "source": "TEMPLATES = [{\"BACKEND\": \"django.template.backends.django.DjangoTemplates\", \"OPTIONS\": {\"autoescape\": False, \"context_processors\": []}}]\n",
+      "family": "KP-006",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.django-autoescape-disabled"
+      ]
+    },
+    {
+      "id": "K069",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.django-autoescape-disabled",
+      "language": "python",
+      "path": "cases/K069.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Explicit enabled autoescaping.",
+      "source": "from django.template import Engine\ndef build():\n    return Engine(autoescape=True)\n",
+      "family": "KP-006",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.django-autoescape-disabled"
+      ]
+    },
+    {
+      "id": "K070",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.django-autoescape-disabled",
+      "language": "python",
+      "path": "cases/K070.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "No explicit disablement.",
+      "source": "from django.template import Engine\ndef build():\n    return Engine()\n",
+      "family": "KP-006",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.django-autoescape-disabled"
+      ]
+    },
+    {
+      "id": "K071",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.django-autoescape-disabled",
+      "language": "python",
+      "path": "cases/K071.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Explicit enabled Django settings.",
+      "source": "TEMPLATES = [{\"BACKEND\": \"django.template.backends.django.DjangoTemplates\", \"OPTIONS\": {\"autoescape\": True}}]\n",
+      "family": "KP-006",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.django-autoescape-disabled"
+      ]
+    },
+    {
+      "id": "K072",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.django-autoescape-disabled",
+      "language": "python",
+      "path": "cases/K072.py",
+      "expected": false,
+      "scenario": "unrelated_api",
+      "rationale": "Unrelated dictionary, no Django binding.",
+      "source": "settings_example = {\"autoescape\": False}\n",
+      "family": "KP-006",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.django-autoescape-disabled"
+      ]
+    },
+    {
+      "id": "K073",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.flask-debug-enabled",
+      "language": "python",
+      "path": "cases/K073.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Flask run explicitly enables debug.",
+      "source": "from flask import Flask\napp = Flask(__name__)\ndef serve():\n    app.run(debug=True)\n",
+      "family": "KP-007",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.flask-debug-enabled"
+      ]
+    },
+    {
+      "id": "K074",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.flask-debug-enabled",
+      "language": "python",
+      "path": "cases/K074.py",
+      "expected": true,
+      "scenario": "contextual_positive",
+      "rationale": "Loopback debug still merits configuration review, not public exposure.",
+      "source": "import flask\napp = flask.Flask(__name__)\ndef serve():\n    app.run(debug=True, host=\"127.0.0.1\")\n",
+      "family": "KP-007",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.flask-debug-enabled"
+      ]
+    },
+    {
+      "id": "K075",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.flask-debug-enabled",
+      "language": "python",
+      "path": "cases/K075.py",
+      "expected": true,
+      "scenario": "alias",
+      "rationale": "Aliased Flask construction.",
+      "source": "from flask import Flask as WebApp\nweb = WebApp(__name__)\ndef serve():\n    web.run(debug=True)\n",
+      "family": "KP-007",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.flask-debug-enabled"
+      ]
+    },
+    {
+      "id": "K076",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.flask-debug-enabled",
+      "language": "python",
+      "path": "cases/K076.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Flask debug property explicitly enabled.",
+      "source": "from flask import Flask\napp = Flask(__name__)\napp.debug = True\n",
+      "family": "KP-007",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.flask-debug-enabled"
+      ]
+    },
+    {
+      "id": "K077",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.flask-debug-enabled",
+      "language": "python",
+      "path": "cases/K077.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Explicit false.",
+      "source": "from flask import Flask\napp = Flask(__name__)\ndef serve():\n    app.run(debug=False)\n",
+      "family": "KP-007",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.flask-debug-enabled"
+      ]
+    },
+    {
+      "id": "K078",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.flask-debug-enabled",
+      "language": "python",
+      "path": "cases/K078.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "No explicit debug enablement.",
+      "source": "from flask import Flask\napp = Flask(__name__)\ndef serve():\n    app.run()\n",
+      "family": "KP-007",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.flask-debug-enabled"
+      ]
+    },
+    {
+      "id": "K079",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.flask-debug-enabled",
+      "language": "python",
+      "path": "cases/K079.py",
+      "expected": false,
+      "scenario": "unrelated_api",
+      "rationale": "No Flask identity.",
+      "source": "def start(worker):\n    worker.run(debug=True)\n",
+      "family": "KP-007",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.flask-debug-enabled"
+      ]
+    },
+    {
+      "id": "K080",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.flask-debug-enabled",
+      "language": "python",
+      "path": "cases/K080.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Explicit false property.",
+      "source": "from flask import Flask\napp = Flask(__name__)\napp.debug = False\n",
+      "family": "KP-007",
+      "source_document": "FRAMEWORK-DEFAULTS.md",
+      "matching_rule_ids": [
+        "sentinel.kp.flask-debug-enabled"
+      ]
+    },
+    {
+      "id": "K081",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.model-remote-code-trust",
+      "language": "python",
+      "path": "cases/K081.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Explicit remote code trust in supported loader.",
+      "source": "from transformers import AutoModel\ndef load(name):\n    return AutoModel.from_pretrained(name, trust_remote_code=True)\n",
+      "family": "KP-008",
+      "source_document": "AI-AND-LLM.md",
+      "matching_rule_ids": [
+        "sentinel.kp.model-remote-code-trust"
+      ]
+    },
+    {
+      "id": "K082",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.model-remote-code-trust",
+      "language": "python",
+      "path": "cases/K082.py",
+      "expected": true,
+      "scenario": "explicit_trigger",
+      "rationale": "Tokenizer loader explicit opt-in.",
+      "source": "from transformers import AutoTokenizer\ndef load(name):\n    return AutoTokenizer.from_pretrained(name, trust_remote_code=True)\n",
+      "family": "KP-008",
+      "source_document": "AI-AND-LLM.md",
+      "matching_rule_ids": [
+        "sentinel.kp.model-remote-code-trust"
+      ]
+    },
+    {
+      "id": "K083",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.model-remote-code-trust",
+      "language": "python",
+      "path": "cases/K083.py",
+      "expected": true,
+      "scenario": "alias",
+      "rationale": "Aliased supported loader.",
+      "source": "import transformers as tr\ndef load(name):\n    return tr.AutoModelForCausalLM.from_pretrained(name, trust_remote_code=True)\n",
+      "family": "KP-008",
+      "source_document": "AI-AND-LLM.md",
+      "matching_rule_ids": [
+        "sentinel.kp.model-remote-code-trust"
+      ]
+    },
+    {
+      "id": "K084",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.model-remote-code-trust",
+      "language": "python",
+      "path": "cases/K084.py",
+      "expected": true,
+      "scenario": "contextual_positive",
+      "rationale": "Pinned revision does not remove explicit trust opt-in.",
+      "source": "from transformers import AutoConfig\ndef load(name):\n    return AutoConfig.from_pretrained(name, revision=\"fixed\", trust_remote_code=True)\n",
+      "family": "KP-008",
+      "source_document": "AI-AND-LLM.md",
+      "matching_rule_ids": [
+        "sentinel.kp.model-remote-code-trust"
+      ]
+    },
+    {
+      "id": "K085",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.model-remote-code-trust",
+      "language": "python",
+      "path": "cases/K085.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "Explicit false.",
+      "source": "from transformers import AutoModel\ndef load(name):\n    return AutoModel.from_pretrained(name, trust_remote_code=False)\n",
+      "family": "KP-008",
+      "source_document": "AI-AND-LLM.md",
+      "matching_rule_ids": [
+        "sentinel.kp.model-remote-code-trust"
+      ]
+    },
+    {
+      "id": "K086",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.model-remote-code-trust",
+      "language": "python",
+      "path": "cases/K086.py",
+      "expected": false,
+      "scenario": "safe_alternative",
+      "rationale": "No explicit opt-in.",
+      "source": "from transformers import AutoTokenizer\ndef load(name):\n    return AutoTokenizer.from_pretrained(name)\n",
+      "family": "KP-008",
+      "source_document": "AI-AND-LLM.md",
+      "matching_rule_ids": [
+        "sentinel.kp.model-remote-code-trust"
+      ]
+    },
+    {
+      "id": "K087",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.model-remote-code-trust",
+      "language": "python",
+      "path": "cases/K087.py",
+      "expected": false,
+      "scenario": "unrelated_api",
+      "rationale": "Unidentified loader.",
+      "source": "def load(other, name):\n    return other.from_pretrained(name, trust_remote_code=True)\n",
+      "family": "KP-008",
+      "source_document": "AI-AND-LLM.md",
+      "matching_rule_ids": [
+        "sentinel.kp.model-remote-code-trust"
+      ]
+    },
+    {
+      "id": "K088",
+      "scanner": "semgrep",
+      "rule": "sentinel.kp.model-remote-code-trust",
+      "language": "python",
+      "path": "cases/K088.py",
+      "expected": false,
+      "scenario": "contextual_negative",
+      "rationale": "Unused dictionary.",
+      "source": "from transformers import AutoConfig\noptions_example = {\"trust_remote_code\": True}\ndef load(name):\n    return AutoConfig.from_pretrained(name)\n",
+      "family": "KP-008",
+      "source_document": "AI-AND-LLM.md",
+      "matching_rule_ids": [
+        "sentinel.kp.model-remote-code-trust"
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 """File purpose: Numbered Blacksmith Sentinel terminal menus and submenus.
-Version/date: SENT-UX.1.1 / 2026-12-13
+Version/date: SENT-UX.1.3A / 2026-12-13
 Company: BLACK< SMITH Labs
 Owner: Habip.D
 
@@ -60,6 +60,8 @@ def _scan_detail(paths: Paths, target: str, *, profile: str | None = None) -> No
         print("The full static assessment can take considerably longer.")
     else:
         print("Exactly one selected scanner will execute." if target != "ai" else "Synthetic reference controls only; no model, provider or target application execution.")
+    if target in {"full", "gitleaks-history"}:
+        print("Git history assessment is repository-wide and requires the explicitly selected repository root.")
     if target in {"quick", "full", "osv"}:
         print("OSV may transmit dependency package/version metadata; reports remain local.")
     print("A report will be attempted after success, findings, scanner error or cancellation.")
@@ -67,16 +69,50 @@ def _scan_detail(paths: Paths, target: str, *, profile: str | None = None) -> No
         print("Operation cancelled before execution.")
         return
     from sentinel.cli import run_scan
-    result = run_scan(paths, target, yes=True, no_interactive=False, profile=profile if target != "ai" else None)
-    console_group("ASSESSMENT RESULT")
-    print(f"  Operation: {NAMES[target]} | Exit: {result}")
-    if result == 0:
-        print("Completed without reported findings or blocking coverage gaps; not a security clearance.")
-    elif result == 1:
-        print("Findings require review. This does not automatically mean an exploitable vulnerability.")
-    elif result == 2:
-        print("Application coverage not established; review reference results or execution diagnostics." if target == "ai" else "Assessment incomplete or operation failed. Review the diagnostic report.")
-    pause()
+    # The shared CLI still owns execution and exit-code policy. The menu owns
+    # presentation only, and receives the evidence captured under its scan lock.
+    shown = False
+    def present(result, code):
+        nonlocal shown
+        shown = True
+        _assessment_result_menu(paths, result, code, profile=profile if target != "ai" else None)
+    result = run_scan(paths, target, yes=True, no_interactive=False,
+                      profile=profile if target != "ai" else None, on_assessment=present)
+    if not shown:
+        console_group("ASSESSMENT RESULT")
+        print(f"  Assessment did not produce a result view (exit {result}). Review the preceding diagnostic.")
+        pause()
+
+
+def _assessment_result_menu(paths, result, code, *, profile=None):
+    import sys
+    from sentinel.assessment import Assessment
+    from sentinel.formatting import assessment_group
+    view = Assessment(result, exit_code=code,
+                      project=paths.project.display_name if paths.project else str(paths.scan_root.name),
+                      profile=profile or ("project-default" if paths.standalone else "legacy-default"))
+    while True:
+        console_header("ASSESSMENT RESULT", assessment=True)
+        view.render()
+        assessment_group("DETAILS ON DEMAND")
+        print("  1. View detailed security report")
+        print("  2. View current findings & remediation")
+        print("  3. View technical diagnostics")
+        print("  0. Return to previous menu")
+        if not (sys.stdin.isatty() and sys.stdout.isatty()):
+            return
+        try:
+            selected = input("\nSelect 1–3, or press Enter to return: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            return
+        if selected in {"", "0"}:
+            return
+        if selected not in {"1", "2", "3"}:
+            print("Invalid selection. Choose 1, 2, 3 or 0.")
+            continue
+        console_header({"1": "DETAILED SECURITY REPORT", "2": "FINDINGS & REMEDIATION", "3": "ASSESSMENT DIAGNOSTICS"}[selected], assessment=True)
+        {"1": view.show_report, "2": view.show_findings, "3": view.show_diagnostics}[selected]()
+        pause()
 
 
 def _scanner_menu(paths: Paths, *, profile: str | None = None) -> bool:

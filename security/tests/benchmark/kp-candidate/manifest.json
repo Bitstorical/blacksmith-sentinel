@@ -1,0 +1,30 @@
+{
+  "schema": "sentinel-kp-candidate-v1",
+  "purpose": "Inactive candidate identity, not production approval",
+  "version": "SENT-KP.4.1 / 2026-12-13",
+  "company": "Black < Smith Labs",
+  "owner": "Habip.D",
+  "state": "native_qualification_pending",
+  "source_commit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+  "source_archive_sha256": "ee9bcd9456b36dfc3a20fa1ea78cdbf2b30183d9eaa092489b6f8380313ef516",
+  "files": {
+    "CLOUDFLARE-LICENSE.txt": "e598e694aa506650c7192d5ea3be0e50aca0d356ea00551c53429f0b01eb6391",
+    "development-cases.json": "7801e960471d25de5c7dd06e987b159edf57f9c1fa7acabd9730bba6aebc8700",
+    "p1-semgrep.yml.txt": "a4a1042202775892a3a96957b377c7b49cecd1df65f403410a2ca2987bc3a780",
+    "source-lock.json": "2508823059cdd592683d91cd9dc5038eee1b9f7ea9f530318b5ab4b0589e015d"
+  },
+  "rule_ids": [
+    "sentinel.kp.jwt-time-validation-disabled",
+    "sentinel.kp.jwt-identity-validation-disabled",
+    "sentinel.kp.http-tls-verification-disabled",
+    "sentinel.kp.yaml-explicit-unsafe-load",
+    "sentinel.kp.dom-html-sink",
+    "sentinel.kp.django-autoescape-disabled",
+    "sentinel.kp.flask-debug-enabled",
+    "sentinel.kp.model-remote-code-trust"
+  ],
+  "rule_count": 8,
+  "development_cases": 42,
+  "combined_config_policy": "original bytes plus candidate rule body after rules: header",
+  "baseline_freeze_sha256": "3e63d80c85bf89506f5a221fc0f385e0c8dc9383e843e00b5ea701bc470ec2b1"
+}

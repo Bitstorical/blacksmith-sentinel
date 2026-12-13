@@ -1,0 +1,217 @@
+# File purpose: Inactive Cloudflare-derived Semgrep candidate rules; native qualification pending.
+# Version/date: SENT-KP.4.1 / 2026-12-13
+# Company: Black < Smith Labs
+# Owner: Habip.D
+rules:
+  - id: sentinel.kp.jwt-time-validation-disabled
+    message: Review explicitly disabled JWT claim validation; confirm token role and required claims.
+    languages:
+    - python
+    severity: WARNING
+    metadata:
+      classification: security_related_review
+      cwe: CWE-287
+      family: KP-001
+      source: https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/WEB-PROTOCOL-AND-AUTH.md#L80-L81
+      source_sha256: 59d6af76ff6055f8cd25f915f6cf8058a9b31aa2c6d3c4d5402188dac0e2345a
+      provenance_status: candidate_native_qualification_pending
+    pattern-either:
+    - patterns:
+      - pattern: 'jwt.decode(..., options={..., "verify_exp": False, ...}, ...)'
+      - pattern: '$MODULE.decode(..., options={..., "verify_exp": False, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_exp": False, ..., "verify_exp": $OVERRIDE, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_exp": $OVERRIDE, ..., "verify_exp": False, ...}, ...)'
+      - pattern-not-inside: "def $FUNC(..., $MODULE, ...):\n    ..."
+    - patterns:
+      - pattern: 'jwt.decode(..., options={..., "verify_exp": False, ...}, ...)'
+      - pattern: '$DECODE(..., options={..., "verify_exp": False, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_exp": False, ..., "verify_exp": $OVERRIDE, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_exp": $OVERRIDE, ..., "verify_exp": False, ...}, ...)'
+      - pattern-not-inside: "def $FUNC(..., $DECODE, ...):\n    ..."
+      - metavariable-regex:
+          metavariable: $DECODE
+          regex: ^[A-Za-z_][A-Za-z0-9_]*$
+    - patterns:
+      - pattern: 'jwt.decode(..., options={..., "verify_nbf": False, ...}, ...)'
+      - pattern: '$MODULE.decode(..., options={..., "verify_nbf": False, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_nbf": False, ..., "verify_nbf": $OVERRIDE, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_nbf": $OVERRIDE, ..., "verify_nbf": False, ...}, ...)'
+      - pattern-not-inside: "def $FUNC(..., $MODULE, ...):\n    ..."
+    - patterns:
+      - pattern: 'jwt.decode(..., options={..., "verify_nbf": False, ...}, ...)'
+      - pattern: '$DECODE(..., options={..., "verify_nbf": False, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_nbf": False, ..., "verify_nbf": $OVERRIDE, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_nbf": $OVERRIDE, ..., "verify_nbf": False, ...}, ...)'
+      - pattern-not-inside: "def $FUNC(..., $DECODE, ...):\n    ..."
+      - metavariable-regex:
+          metavariable: $DECODE
+          regex: ^[A-Za-z_][A-Za-z0-9_]*$
+  - id: sentinel.kp.jwt-identity-validation-disabled
+    message: Review explicitly disabled JWT claim validation; confirm token role and required claims.
+    languages:
+    - python
+    severity: WARNING
+    metadata:
+      classification: security_related_review
+      cwe: CWE-287
+      family: KP-002
+      source: https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/WEB-PROTOCOL-AND-AUTH.md#L80-L81
+      source_sha256: 59d6af76ff6055f8cd25f915f6cf8058a9b31aa2c6d3c4d5402188dac0e2345a
+      provenance_status: candidate_native_qualification_pending
+    pattern-either:
+    - patterns:
+      - pattern: 'jwt.decode(..., options={..., "verify_iss": False, ...}, ...)'
+      - pattern: '$MODULE.decode(..., options={..., "verify_iss": False, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_iss": False, ..., "verify_iss": $OVERRIDE, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_iss": $OVERRIDE, ..., "verify_iss": False, ...}, ...)'
+      - pattern-not-inside: "def $FUNC(..., $MODULE, ...):\n    ..."
+    - patterns:
+      - pattern: 'jwt.decode(..., options={..., "verify_iss": False, ...}, ...)'
+      - pattern: '$DECODE(..., options={..., "verify_iss": False, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_iss": False, ..., "verify_iss": $OVERRIDE, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_iss": $OVERRIDE, ..., "verify_iss": False, ...}, ...)'
+      - pattern-not-inside: "def $FUNC(..., $DECODE, ...):\n    ..."
+      - metavariable-regex:
+          metavariable: $DECODE
+          regex: ^[A-Za-z_][A-Za-z0-9_]*$
+    - patterns:
+      - pattern: 'jwt.decode(..., options={..., "verify_aud": False, ...}, ...)'
+      - pattern: '$MODULE.decode(..., options={..., "verify_aud": False, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_aud": False, ..., "verify_aud": $OVERRIDE, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_aud": $OVERRIDE, ..., "verify_aud": False, ...}, ...)'
+      - pattern-not-inside: "def $FUNC(..., $MODULE, ...):\n    ..."
+    - patterns:
+      - pattern: 'jwt.decode(..., options={..., "verify_aud": False, ...}, ...)'
+      - pattern: '$DECODE(..., options={..., "verify_aud": False, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_aud": False, ..., "verify_aud": $OVERRIDE, ...}, ...)'
+      - pattern-not: 'jwt.decode(..., options={..., "verify_aud": $OVERRIDE, ..., "verify_aud": False, ...}, ...)'
+      - pattern-not-inside: "def $FUNC(..., $DECODE, ...):\n    ..."
+      - metavariable-regex:
+          metavariable: $DECODE
+          regex: ^[A-Za-z_][A-Za-z0-9_]*$
+  - id: sentinel.kp.http-tls-verification-disabled
+    message: Review disabled HTTP TLS certificate verification; use an appropriate trusted CA.
+    languages:
+    - python
+    severity: WARNING
+    metadata:
+      classification: security_related_review
+      cwe: CWE-295
+      family: KP-003
+      source: https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/ATTACK-CLASSES.md#L245-L246
+      source_sha256: 981e92c8a61d6027f291cc63ab174e5e6ecc4ea7f34aefc0332bf6618fe979b7
+      provenance_status: candidate_native_qualification_pending
+    pattern-either:
+    - pattern: requests.get(..., verify=False, ...)
+    - pattern: requests.post(..., verify=False, ...)
+    - pattern: requests.put(..., verify=False, ...)
+    - pattern: requests.patch(..., verify=False, ...)
+    - pattern: requests.delete(..., verify=False, ...)
+    - pattern: requests.head(..., verify=False, ...)
+    - pattern: requests.options(..., verify=False, ...)
+    - pattern: requests.request(..., verify=False, ...)
+    - pattern: httpx.get(..., verify=False, ...)
+    - pattern: httpx.post(..., verify=False, ...)
+    - pattern: httpx.put(..., verify=False, ...)
+    - pattern: httpx.patch(..., verify=False, ...)
+    - pattern: httpx.delete(..., verify=False, ...)
+    - pattern: httpx.head(..., verify=False, ...)
+    - pattern: httpx.options(..., verify=False, ...)
+    - pattern: httpx.request(..., verify=False, ...)
+    - pattern: httpx.Client(..., verify=False, ...)
+    - pattern: httpx.AsyncClient(..., verify=False, ...)
+  - id: sentinel.kp.yaml-explicit-unsafe-load
+    message: Review unsafe PyYAML deserialization; use a safe loader for untrusted content.
+    languages:
+    - python
+    severity: WARNING
+    metadata:
+      classification: security_related_review
+      cwe: CWE-502
+      family: KP-004
+      source: https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/ATTACK-CLASSES.md#L177-L178
+      source_sha256: 981e92c8a61d6027f291cc63ab174e5e6ecc4ea7f34aefc0332bf6618fe979b7
+      provenance_status: candidate_native_qualification_pending
+    pattern: yaml.unsafe_load(...)
+  - id: sentinel.kp.dom-html-sink
+    message: Review dynamic HTML insertion for trusted input and context-appropriate sanitization.
+    languages:
+    - javascript
+    - typescript
+    severity: WARNING
+    metadata:
+      classification: security_related_review
+      cwe: CWE-79
+      family: KP-005
+      source: https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/CLIENT-SIDE.md#L21-L25
+      source_sha256: 7b53a42545a59b3a956a1d62ea93d511e7a893a8545d91343208710203a9325a
+      provenance_status: candidate_native_qualification_pending
+    patterns:
+    - pattern-either:
+      - pattern: $NODE.outerHTML = $HTML
+      - pattern: $NODE.insertAdjacentHTML($POSITION, $HTML)
+      - pattern: document.write($HTML)
+      - pattern: document.writeln($HTML)
+    - metavariable-regex:
+        metavariable: $HTML
+        regex: (?s)^(?!\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\$]|\\.)*`)\s*$).+
+  - id: sentinel.kp.django-autoescape-disabled
+    message: Review disabled Django template autoescaping and the trust boundary of rendered values.
+    languages:
+    - python
+    severity: WARNING
+    metadata:
+      classification: security_related_review
+      cwe: CWE-79
+      family: KP-006
+      source: https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/FRAMEWORK-DEFAULTS.md#L27
+      source_sha256: f06078c701b67ac345e48033e026fa3b1d25ad4e5b42f4b706a5b54dac1bc667
+      provenance_status: candidate_native_qualification_pending
+    pattern-either:
+    - pattern: django.template.Engine(..., autoescape=False, ...)
+    - pattern: 'TEMPLATES = [..., { ..., "BACKEND": "django.template.backends.django.DjangoTemplates", "OPTIONS":
+        {..., "autoescape": False, ...}, ...}, ...]'
+  - id: sentinel.kp.flask-debug-enabled
+    message: Review enabled Flask debug mode; ensure production deployments disable the debugger.
+    languages:
+    - python
+    severity: WARNING
+    metadata:
+      classification: security_related_review
+      cwe: CWE-489
+      family: KP-007
+      source: https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/FRAMEWORK-DEFAULTS.md#L34
+      source_sha256: f06078c701b67ac345e48033e026fa3b1d25ad4e5b42f4b706a5b54dac1bc667
+      provenance_status: candidate_native_qualification_pending
+    patterns:
+    - pattern-inside: '$APP = flask.Flask(...)
+  
+        ...'
+    - pattern-either:
+      - pattern: $APP.run(..., debug=True, ...)
+      - pattern: $APP.debug = True
+    - pattern-not-inside: "def $FUNC(..., $APP, ...):\n    ..."
+    - pattern-not-inside: '$APP = flask.Flask(...)
+  
+        ...
+  
+        $APP = $OTHER
+  
+        ...'
+  - id: sentinel.kp.model-remote-code-trust
+    message: Review custom model code trust; verify source, pin revision and isolate execution.
+    languages:
+    - python
+    severity: WARNING
+    metadata:
+      classification: security_related_review
+      cwe: CWE-829
+      family: KP-008
+      source: https://github.com/cloudflare/security-audit-skill/blob/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6/skills/security-audit/AI-AND-LLM.md#L78-L80
+      source_sha256: 0e70f2a50c43e995def852bec686f101104599644d8f9930743eecebfed31545
+      provenance_status: candidate_native_qualification_pending
+    pattern-either:
+    - pattern: transformers.AutoModel.from_pretrained(..., trust_remote_code=True, ...)
+    - pattern: transformers.AutoTokenizer.from_pretrained(..., trust_remote_code=True, ...)
+    - pattern: transformers.AutoConfig.from_pretrained(..., trust_remote_code=True, ...)
+    - pattern: transformers.AutoModelForCausalLM.from_pretrained(..., trust_remote_code=True, ...)

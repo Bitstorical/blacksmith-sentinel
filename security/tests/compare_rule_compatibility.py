@@ -1,5 +1,5 @@
 """File purpose: Operator-only differential Semgrep parser/rule compatibility check.
-Version/date: SENT-INT.5A.3 / 2026-12-12
+Version/date: SENT-KP.7.3 / 2026-12-13
 Company: Black < Smith Labs
 Owner: Habip.D
 
@@ -20,6 +20,9 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'security/scripts')]
+if __name__ == '__main__':
+    from sentinel.platform_support import require_supported_host
+    require_supported_host()
 from sentinel.config import Paths
 from sentinel.rule_inventory import inspect_rules, _read
 from sentinel.rule_validation import _verified_runtime, digest
@@ -224,8 +227,10 @@ def parser_summary(results, data, fixtures):
 
 
 def rule_packs():
-    catalog = inspect_rules(ROOT)
-    raw = _read(ROOT / 'security/configs/semgrep/sentinel.yml')
+    from run_detection_benchmark import archived_catalog, active_pack_state
+    active_pack_state()
+    catalog = archived_catalog()
+    raw = _read(ROOT / 'security/tests/benchmark/kp-baseline-semgrep.yml.txt')
     if digest(raw) != catalog['semgrep']['sha256']:
         raise ValueError('Configuration changed during read')
     start = raw.index(b'rules:\n')

@@ -1,0 +1,28 @@
+{
+  "schema": "sentinel-kp-baseline-freeze-v1",
+  "version": "2026-12-13.kp1",
+  "baseline": "v0.7.1 / SENT-UX.1.2 / SENT-INT.5 rules",
+  "source_revision": "Cloudflare exact upstream revision unresolved in KP.1; no upstream content vendored; pin before implementation",
+  "original_cases_sha256": "9a7767e22378ff17800d002b31c1620966b5106b406dc962a433fa4cde7daddb",
+  "extension_cases_sha256": "b56926ca8ffb127e570d8c4cd2da4b3a4bc1605f6244c25d13ed607415f0a54b",
+  "baseline_files": {
+    "security/configs/semgrep/sentinel.yml": "4b228e7180db2f52b978eec63bea10c99ca380f3a118f8048784f01b0328b291",
+    "security/configs/rule-inventory.json": "71a26587b8d3d1f7d7820657288d563bc95aec1b458d068eab58f87104237c7c"
+  },
+  "snapshot_files": {
+    "kp-baseline-semgrep.yml.txt": "4b228e7180db2f52b978eec63bea10c99ca380f3a118f8048784f01b0328b291",
+    "kp-baseline-rule-inventory.json": "71a26587b8d3d1f7d7820657288d563bc95aec1b458d068eab58f87104237c7c"
+  },
+  "counts": {
+    "legacy_semgrep": 120,
+    "p1_semgrep": 88,
+    "combined_semgrep": 208,
+    "combined_all": 224
+  },
+  "historical_reference": {
+    "sha256": "805c3b8f6520bdc04da37b9fabe4d829d1555e4a86cd62480805ff66a2d6100b",
+    "semgrep": "1.189.0",
+    "host": "Darwin arm64 / Python 3.12.13",
+    "note": "historical reference only; native baseline runtime/manifest must be measured on operator host"
+  }
+}

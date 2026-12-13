@@ -1,0 +1,63 @@
+{
+  "schema": "sentinel-standalone-regression-v1",
+  "state": "passed",
+  "scope": "selected",
+  "groups": 6,
+  "groups_passed": 6,
+  "tests_passed": 87,
+  "tests_recorded": 87,
+  "tests_skipped": 0,
+  "elapsed_seconds": 5.615,
+  "native_scanner_acceptance": "not_run",
+  "actual_source_coverage": "not_measured",
+  "results": [
+    {
+      "group": "sentinel/tests/test_sentinel.py",
+      "state": "passed",
+      "tests": 43,
+      "skipped": 0,
+      "passed": 43,
+      "seconds": 1.161
+    },
+    {
+      "group": "security/tests/test_security_configuration.py",
+      "state": "passed",
+      "tests": 4,
+      "skipped": 0,
+      "passed": 4,
+      "seconds": 0.753
+    },
+    {
+      "group": "sentinel/tests/test_assessment.py",
+      "state": "passed",
+      "tests": 19,
+      "skipped": 0,
+      "passed": 19,
+      "seconds": 1.075
+    },
+    {
+      "group": "security/tests/test_rule_inventory.py",
+      "state": "passed",
+      "tests": 10,
+      "skipped": 0,
+      "passed": 10,
+      "seconds": 0.845
+    },
+    {
+      "group": "sentinel/tests/test_package_integrity.py",
+      "state": "passed",
+      "tests": 2,
+      "skipped": 0,
+      "passed": 2,
+      "seconds": 0.899
+    },
+    {
+      "group": "security/tests/test_kp_production.py",
+      "state": "passed",
+      "tests": 9,
+      "skipped": 0,
+      "passed": 9,
+      "seconds": 0.861
+    }
+  ]
+}

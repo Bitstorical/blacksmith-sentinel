@@ -1,6 +1,6 @@
 """File purpose: Consolidated standalone-only offline regression orchestration.
-Version/date: SENT-STD.3.8 / 2026-12-12
-Company: Blacksmith Labs
+Version/date: SENT-UX.1.3 / 2026-12-13
+Company: Black < Smith Labs
 Owner: Habip.D
 
 Run with python3 -B security/tests/run_standalone_regression.py [--json].
@@ -21,6 +21,10 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+if __name__ == '__main__':
+    sys.path.insert(0, str(ROOT))
+    from sentinel.platform_support import require_supported_host
+    require_supported_host()
 # Explicit reviewed modules. Never discover tests in an assessed project.
 GROUPS = (
     'security/tests/test_generic_discovery.py',
@@ -61,6 +65,12 @@ GROUPS = (
     'security/tests/test_source_coverage.py',
     'security/tests/test_rule_compatibility.py',
     'security/tests/test_detection_benchmark.py',
+    'security/tests/test_kp_candidate.py',
+    'security/tests/test_kp_performance.py',
+    'security/tests/test_kp_comparative_performance.py',
+    'security/tests/test_kp_production.py',
+    'sentinel/tests/test_platform_support.py',
+    'sentinel/tests/test_assessment.py',
 )
 
 
@@ -71,6 +81,11 @@ def snapshot(source: Path, dest: Path) -> None:
                                       '.env*', '*candidate*', '*wheelhouse*', '*.log', '.git', 'sentinel.json')
     def ignore(directory, names):
         skipped = set(excluded(directory, names))
+        # Only the reviewed KP source files and benchmark pack are distribution
+        # inputs. Other candidate runtime artifacts remain excluded.
+        trusted = {'security/tests/run_kp_candidate.py', 'security/tests/test_kp_candidate.py',
+                   'security/tests/benchmark/kp-candidate'}
+        skipped.difference_update(name for name in names if (Path(directory)/name).relative_to(source).as_posix() in trusted)
         skipped.update(name for name in names if (Path(directory) / name).is_symlink())
         return skipped
     for name in ('sentinel', 'security', '.github'):

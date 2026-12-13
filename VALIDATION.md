@@ -1,5 +1,9 @@
 # Standalone baseline — validation and release status
 
+## SENT-KP.8 — Internal beta v0.8.0-beta.1
+
+Current release evidence supersedes older milestone status for the internal beta; historical entries below are unchanged. See [RELEASE_EVIDENCE.md](RELEASE_EVIDENCE.md) and [aggregate JSON](release/evidence-summary.json). Native candidate and production qualification, paired resource measurements, operator local exit-code checks, real-project smoke with limitations and UX acceptance are recorded there. The final regression pass is owner-reported; the last uploaded report had 43/44 groups and one outdated workflow assertion. Do not claim independently verified 561/561 or hosted CI. The clean source archive does not carry operator-approved runtime state. Publication, clean native host qualification and public policies remain pending.
+
 ## SENT-UX.1 — Terminal UX acceptance
 
 67/67 focused tests across six complete groups, 0 skipped, 9.28 s; plus 2/2 scanner lifecycle menu tests and 2/2 registry menu tests individually, 71 distinct passes. Ten new UX tests; expected consolidated inventory 479/39. Linux pseudo-terminal smoke opened and returned from six submenus and exited 0 without requesting scans. The broader standalone path group had six failures and one error on the reconstructed baseline and on the UX copy (same group outcome); no path adapter is replaced by this delta. Actual macOS/Windows/WSL2 acceptance and full owner regression are pending. See SENT-UX.1_Implementation_and_Validation.md.

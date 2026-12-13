@@ -1,0 +1,136 @@
+{
+  "schema": "sentinel-kp-source-lock-v1",
+  "purpose": "Immutable identity of reviewed Cloudflare source archive; development reference only",
+  "version": "SENT-KP.3.1A / 2026-12-13",
+  "company": "Black < Smith Labs",
+  "owner": "Habip.D",
+  "repository": "https://github.com/cloudflare/security-audit-skill",
+  "commit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+  "archive": {
+    "name": "cloudflare-security-audit-source-b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6.zip",
+    "sha256": "ee9bcd9456b36dfc3a20fa1ea78cdbf2b30183d9eaa092489b6f8380313ef516",
+    "size_bytes": 51489,
+    "git_archive_comment": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6"
+  },
+  "files": {
+    "LICENSE": {
+      "sha256": "e598e694aa506650c7192d5ea3be0e50aca0d356ea00551c53429f0b01eb6391",
+      "size_bytes": 1078
+    },
+    "skills/security-audit/AI-AND-LLM.md": {
+      "sha256": "0e70f2a50c43e995def852bec686f101104599644d8f9930743eecebfed31545",
+      "size_bytes": 15520
+    },
+    "skills/security-audit/ATTACK-CLASSES.md": {
+      "sha256": "981e92c8a61d6027f291cc63ab174e5e6ecc4ea7f34aefc0332bf6618fe979b7",
+      "size_bytes": 50859
+    },
+    "skills/security-audit/CLIENT-SIDE.md": {
+      "sha256": "7b53a42545a59b3a956a1d62ea93d511e7a893a8545d91343208710203a9325a",
+      "size_bytes": 11765
+    },
+    "skills/security-audit/FRAMEWORK-DEFAULTS.md": {
+      "sha256": "f06078c701b67ac345e48033e026fa3b1d25ad4e5b42f4b706a5b54dac1bc667",
+      "size_bytes": 24605
+    },
+    "skills/security-audit/WEB-PROTOCOL-AND-AUTH.md": {
+      "sha256": "59d6af76ff6055f8cd25f915f6cf8058a9b31aa2c6d3c4d5402188dac0e2345a",
+      "size_bytes": 27359
+    }
+  },
+  "checks": {
+    "archive_hash_matches_operator": true,
+    "embedded_commit_matches_operator": true,
+    "crc_valid": true,
+    "expected_regular_file_paths_only": true,
+    "no_symlink_entries": true,
+    "mit_license_present": true,
+    "all_eight_source_anchors_reviewed": true
+  },
+  "qualification": "pinned_operator_snapshot_reviewed",
+  "independent_upstream_authentication": "not_performed",
+  "owner_approval": "pending",
+  "runtime_dependency": false,
+  "rule_sources": [
+    {
+      "family": "KP-001",
+      "path": "skills/security-audit/WEB-PROTOCOL-AND-AUTH.md",
+      "lines": [
+        80,
+        81
+      ],
+      "topic": "JWT claim binding",
+      "sha256": "59d6af76ff6055f8cd25f915f6cf8058a9b31aa2c6d3c4d5402188dac0e2345a"
+    },
+    {
+      "family": "KP-002",
+      "path": "skills/security-audit/WEB-PROTOCOL-AND-AUTH.md",
+      "lines": [
+        80,
+        81
+      ],
+      "topic": "JWT claim binding",
+      "sha256": "59d6af76ff6055f8cd25f915f6cf8058a9b31aa2c6d3c4d5402188dac0e2345a"
+    },
+    {
+      "family": "KP-003",
+      "path": "skills/security-audit/ATTACK-CLASSES.md",
+      "lines": [
+        245,
+        246
+      ],
+      "topic": "TLS endpoint identity",
+      "sha256": "981e92c8a61d6027f291cc63ab174e5e6ecc4ea7f34aefc0332bf6618fe979b7"
+    },
+    {
+      "family": "KP-004",
+      "path": "skills/security-audit/ATTACK-CLASSES.md",
+      "lines": [
+        177,
+        178
+      ],
+      "topic": "Unsafe deserialization",
+      "sha256": "981e92c8a61d6027f291cc63ab174e5e6ecc4ea7f34aefc0332bf6618fe979b7"
+    },
+    {
+      "family": "KP-005",
+      "path": "skills/security-audit/CLIENT-SIDE.md",
+      "lines": [
+        21,
+        25
+      ],
+      "topic": "DOM-based XSS",
+      "sha256": "7b53a42545a59b3a956a1d62ea93d511e7a893a8545d91343208710203a9325a"
+    },
+    {
+      "family": "KP-006",
+      "path": "skills/security-audit/FRAMEWORK-DEFAULTS.md",
+      "lines": [
+        27,
+        27
+      ],
+      "topic": "Django template settings",
+      "sha256": "f06078c701b67ac345e48033e026fa3b1d25ad4e5b42f4b706a5b54dac1bc667"
+    },
+    {
+      "family": "KP-007",
+      "path": "skills/security-audit/FRAMEWORK-DEFAULTS.md",
+      "lines": [
+        34,
+        34
+      ],
+      "topic": "Flask debug mode",
+      "sha256": "f06078c701b67ac345e48033e026fa3b1d25ad4e5b42f4b706a5b54dac1bc667"
+    },
+    {
+      "family": "KP-008",
+      "path": "skills/security-audit/AI-AND-LLM.md",
+      "lines": [
+        78,
+        80
+      ],
+      "topic": "Model artifact loading and provenance",
+      "sha256": "0e70f2a50c43e995def852bec686f101104599644d8f9930743eecebfed31545"
+    }
+  ]
+}

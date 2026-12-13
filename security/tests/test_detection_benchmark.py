@@ -1,5 +1,5 @@
 """File purpose: Offline detection benchmark scoring, isolation and evidence tests.
-Version/date: SENT-STD.3.10A / 2026-12-13
+Version/date: SENT-KP.7.3 / 2026-12-13
 Company: Black < Smith Labs
 Owner: Habip.D
 """
@@ -34,6 +34,98 @@ class DetectionBenchmarkTests(unittest.TestCase):
         for c in self.cases:
             self.assertTrue(c['rationale'])
             if c['language']=='python': ast.parse(c['source'])
+
+    def test_kp_frozen_inventory_and_scope(self):
+        doc=b.load_kp_baseline(allow_promoted=True); legacy=self.cases; extension=doc['cases'][len(legacy):]
+        self.assertEqual(doc['cases'][:len(legacy)],legacy)
+        self.assertEqual(len(doc['cases']),224)
+        self.assertEqual(len(extension),88)
+        self.assertEqual(sum(c['expected'] for c in extension),44)
+        self.assertEqual(Counter(c['family'] for c in extension),b.KP_COUNTS)
+        self.assertEqual(len({c['path'] for c in doc['cases']}),224)
+        cases=[c for c in doc['cases'] if c['scanner']=='semgrep']
+        self.assertEqual(len(cases),208)
+        for c in extension:
+            if c['language']=='python': ast.parse(c['source'])
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve(); project=root/'project';project.mkdir()
+            b.materialize(project,cases);b.verify_sources(project,cases)
+            scope=b.Scope(project,b.ROOT,root/'reports')
+            self.assertEqual({p.relative_to(project).as_posix() for p in scope.targets('semgrep')},{c['path'] for c in cases})
+
+    def test_kp_tampering_rejected(self):
+        for attr in ('KP_CORPUS','KP_FREEZE'):
+            with tempfile.TemporaryDirectory() as d:
+                p=Path(d).resolve()/'tampered.json';p.write_bytes(getattr(b,attr).read_bytes()+b' ')
+                with patch.object(b,attr,p),self.assertRaises(ValueError): b.load_kp_baseline(allow_promoted=True)
+        real=b.read_bounded
+        for path in ('security/configs/semgrep/sentinel.yml','security/configs/rule-inventory.json','security/tests/benchmark/kp-baseline-semgrep.yml.txt','security/tests/benchmark/kp-baseline-rule-inventory.json'):
+            def changed(p,limit):
+                raw=real(p,limit)
+                return raw+b' ' if p==b.ROOT/path else raw
+            with patch.object(b,'read_bounded',side_effect=changed),self.assertRaises(ValueError):b.load_kp_baseline(allow_promoted=True)
+
+    def test_kp_family_matches_are_binary_and_unrelated_hits_excluded(self):
+        cases=[c for c in b.load_kp_baseline(allow_promoted=True)['cases'] if c.get('family') in {'KP-003','KP-004'}]
+        tls=next(c for c in cases if c['family']=='KP-003' and c['expected']);yaml=next(c for c in cases if c['family']=='KP-004' and 'yaml.load(raw, Loader=yaml.UnsafeLoader)' in c['source'])
+        data={'results':[{'path':tls['path'],'check_id':'sentinel.python-unbounded-url-fetch'},
+                         {'path':yaml['path'],'check_id':'sentinel.python-unsafe-yaml-load'},
+                         {'path':yaml['path'],'check_id':'prefix.'+yaml['rule']}]}
+        hits,extra=b.extract_findings('semgrep',data,Path('/synthetic/benchmark'),cases)
+        self.assertEqual(hits,Counter({yaml['id']:2}));self.assertEqual(extra,1)
+        cov={c['path']:{'state':'native_target_reported'} for c in cases}
+        rows=b.score_cases(cases,hits,cov,True);by_id={r['id']:r for r in rows}
+        self.assertEqual(by_id[tls['id']]['output_outcome'],'fn')
+        self.assertEqual(by_id[yaml['id']]['output_outcome'],'tp')
+        self.assertEqual(by_id[yaml['id']]['matching_records'],2)
+        self.assertEqual(by_id[yaml['id']]['partition'],'kp_p1_extension')
+        self.assertEqual(len(b.grouped(rows,'family')),2)
+
+    def test_kp_cli_is_semgrep_only_and_explicit(self):
+        for args in (['--kp-baseline'],['--kp-baseline','--yes','--with-osv'],['--kp-baseline','--yes','--scanner','gitleaks']):
+            with patch('sys.argv',['benchmark',*args]),redirect_stderr(io.StringIO()),self.assertRaises(SystemExit) as e:
+                b.main()
+            self.assertEqual(e.exception.code,2)
+        with patch('sys.argv',['benchmark','--yes','--kp-baseline']),patch.object(b,'scanner_run') as scan,redirect_stdout(io.StringIO()) as blocked,redirect_stderr(io.StringIO()):
+            self.assertEqual(b.main(),2)
+            self.assertEqual(json.loads(blocked.getvalue())['state'],'blocked_or_failed')
+            scan.assert_not_called()
+        executed=[]
+        def fake(manifest,scanner,cases,base,reports):
+            executed.append((scanner,len(cases)))
+            return {'scanner':scanner,'accepted':False,'summary':b.summarize(b.score_cases(cases,{}, {},False))}
+        # Simulate the historical original checkout; never execute a scanner here.
+        with patch('sys.argv',['benchmark','--yes','--kp-baseline']),patch.object(b,'active_pack_state',return_value='original'),patch.object(b,'scanner_run',side_effect=fake),redirect_stdout(io.StringIO()) as out,redirect_stderr(io.StringIO()):
+            self.assertEqual(b.main(),2)
+        self.assertEqual(executed,[('semgrep',208)])
+        result=json.loads(out.getvalue());self.assertEqual(result['state'],'incomplete');self.assertEqual(result['kp_baseline']['freeze_sha256'],b.KP_FREEZE_SHA256)
+        self.assertEqual(result['release_gate'],'unchanged_not_evaluated')
+
+    def test_kp_combined_scan_reconciles_and_keeps_partitions_separate(self):
+        cases=[c for c in b.load_kp_baseline(allow_promoted=True)['cases'] if c['scanner']=='semgrep']
+        legacy=cases[0]
+        yaml=next(c for c in cases if c.get('family')=='KP-004' and 'yaml.load(raw, Loader=yaml.UnsafeLoader)' in c['source'])
+        tls=next(c for c in cases if c.get('family')=='KP-003' and c['expected'])
+        data={'results':[{'path':legacy['path'],'check_id':legacy['rule']},
+                         {'path':yaml['path'],'check_id':'sentinel.python-unsafe-yaml-load'},
+                         {'path':tls['path'],'check_id':'sentinel.python-unbounded-url-fetch'}]}
+        with tempfile.TemporaryDirectory() as d,tempfile.TemporaryDirectory() as r:
+            base=Path(d).resolve();reports=Path(r).resolve()
+            def fake(manifest,scanner):
+                directory=b.runner.REPORTS/scanner;directory.mkdir()
+                execution=self.inventory(directory,cases)
+                (directory/'results.json').write_text(json.dumps(data))
+                return {'state':'completed_with_findings','input_fingerprint':'a'*64,'version':'1.189.0','execution':execution,'finding_count':3,'warning_count':0}
+            with patch.object(b.runner,'_run_one',side_effect=fake),patch.object(b.runner,'SCOPE',None),patch.object(b.runner,'REPORTS',reports),patch.object(b.runner,'PROJECT_REPORT_BASE',None),patch.object(b.runner,'PROJECT_PROFILE',None):
+                result=b.scanner_run({},'semgrep',cases,base,reports)
+        self.assertTrue(result['accepted'])
+        self.assertEqual(result['legacy_semgrep_summary']['observed_output']['cases'],120)
+        self.assertEqual(result['kp_extension_summary']['observed_output']['cases'],88)
+        self.assertEqual(result['kp_extension_summary']['observed_output']['tp'],1)
+        self.assertEqual(result['other_rule_records_outside_label_scope'],1)
+        self.assertEqual(set(result['by_kp_family']),set(b.KP_COUNTS))
+        self.assertEqual(result['by_label_domain']['security_review']['observed_output']['cases'],180)
+        self.assertEqual(result['by_label_domain']['code_quality']['observed_output']['cases'],28)
 
     def test_changed_corpus_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

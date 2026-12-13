@@ -1,6 +1,10 @@
 # CI / Continuous Testing integration
 
-File purpose: Headless integration contract and qualification instructions. Version/date: SENT-REL.1 / 2026-12-13. Company: BLACK< SMITH Labs. Owner: Habip.D.
+## Internal beta v0.8.0-beta.1 update
+
+The existing CLI remains the integration boundary. The expanded 29-rule Semgrep configuration runs automatically, including all eight Cloudflare-informed rules. Interactive severity/coverage and action views do not alter headless output. The repository workflow `.github/workflows/security-assurance.yml` is the restored, reviewed offline-only PR/dispatch workflow (read-only contents, pinned checkout, no persisted credentials; Ubuntu/macOS offline matrix and Windows unsupported-host boundary). It does not install or invoke native scanners. The operator confirmed regression pass after restoring this workflow; final full JSON and hosted execution are not available here. For qualification use the current 44-group regression, 88 native fixture assertions and `run_kp_production.py` with the original pinned operator references. Do not run a historical frozen-before benchmark against the promoted production rules. No public CI service has been enabled.
+
+File purpose: Headless integration contract and qualification instructions. Version/date: SENT-KP.8 / 2026-12-13. Company: BLACK< SMITH Labs. Owner: Habip.D.
 
 ## Scope
 
@@ -68,4 +72,22 @@ The regression is offline and does not scan projects. Native rule validation use
 
 ## Final release acceptance
 
-On every advertised platform verify a clean approved installation and headless operation against disposable authorized test projects; retain actual status, report, and run provenance. Exercise a no-finding eligible check, a finding, a failed/incomplete case, and report failure. The CLI regression tests verify 0/1/2 and report-failure precedence with mocks; actual runner/CI end-to-end validation is still pending. No deployment policy or new mandatory platform is introduced by this guide.
+On every advertised platform verify a clean approved installation and headless operation against disposable authorized test projects; retain actual status, report, and run provenance. Exercise a no-finding eligible check, a finding, a failed/incomplete case, and report failure. The CLI regression tests verify 0/1/2 and report-failure precedence with mocks; operator verified the native local Semgrep 0/1/2 smoke and canonical Flask ID/guidance. Hosted CI and full clean-runner acceptance remain pending. No deployment policy or new mandatory platform is introduced by this guide.
+
+
+## SENT-KP.7.3 — Production regression and CI/CT qualification
+
+The existing repository workflow `.github/workflows/security-assurance.yml` continues to invoke the isolated standalone regression harness. The reviewed group inventory now includes the KP candidate, resource, comparative-performance and production tests. No new scanner provisioning, CI permission or release gate is introduced. Run the full offline harness before a release; a selected-group pass is not a full-suite pass. The optional developer PyYAML structure test may require PyYAML already present in the test environment; a skip remains incomplete under the existing contract, and no runtime dependency is added.
+
+```sh
+python3 -B security/tests/run_standalone_regression.py --json > sentinel-kp73-regression.json
+./sentinel.sh --no-interactive verify semgrep
+./sentinel.sh --no-interactive rules inspect --json
+./sentinel.sh --no-interactive rules validate --json > sentinel-kp73-rules.json
+python3 -B security/tests/run_kp_production.py \
+  --reference sentinel-kp-before.json \
+  --abc-reference sentinel-kp-candidate-abc-kp41.json \
+  --yes > sentinel-kp73-production.json
+```
+
+The production runner uses the active config, normal native normalization and reporting, and compares all 208 scenario outcomes and finding records to the exact KP.5.1 B reference. It requires the same approved runtime/manifest/host/Python and unchanged reference bytes. Exit 0 means evidence parity, not a clean security scan. Keep references private. Native production fixtures must pass 48 positive + 40 negative, 38 language/rule pairs, 29 unique rules. Check status separately; never promote if tests are incomplete. For an authorized real project outside the installation, use `./sentinel.sh --no-interactive --target "$PROJECT_ROOT" scan semgrep --yes`; confirm current report identities and actual exit 0/1/2. Existing quick/full behavior remains unchanged; quick includes advisory queries, so use only when authorized. Test both actual finding and no-finding cases with full evidence, and retain nonzero results without masking them. This is not an executed hosted workflow result.

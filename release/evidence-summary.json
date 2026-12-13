@@ -1,0 +1,221 @@
+{
+  "schema": "sentinel-internal-beta-evidence-v1",
+  "version": "0.8.0-beta.1",
+  "date": "2026-12-13",
+  "publication": "deferred_by_owner",
+  "provenance": {
+    "source": "reconstructed source through UX.1.3A, not live checkout",
+    "active_rule_sha256": "b4a1295c2900064f0f03bc2bb63aed60c36b0ff98c2d4000cc537ede9667162f",
+    "inventory_sha256": "9f294665a17e6cae7fc300ee99853df384fac541b68a21da28b732f4fd2ea961",
+    "workflow_sha256": "521375d65596186c2c85afba2a8901b1a27425d2fe94c999403a0e2e9f3e643b",
+    "cloudflare_commit": "b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6",
+    "candidate_manifest_sha256": "08598f91c4249c4db68fceeba6f804cdd10a4a2855a7f3bd289f8b97e7f99109",
+    "frozen_corpus_sha256": "bf3299a9513e42c6fc5e2bab8c836998c0c149703d013819a3957912aedd26a0",
+    "operator_manifest_sha256": "08788126599c9ddc9f3617ac7c1bb4ffd7b0e96d2b4f5fd27e34be2ec0801ebf",
+    "operator_lock_sha256": "c742181583861eb899ccaaf821e22ca5490a848931114ce716f861f0e7b63e58",
+    "packaged_manifest_sha256": "05569d40be9fa5fc56416d1deb0d4a17303f9888e4a49158ac044d7d983f72e5",
+    "source_report_sha256": {
+      "abc": "7e5b4f63ae2308b852ae365082712e880c23797648e3bf423d46c7731e888d50",
+      "native_rules": "3d0fa80373d3f031f0e5be88ba37b266f04effaca2ffa09ff3befda1c0f133f7",
+      "candidate_fixtures": "eed0f4713e72958c2c4b2575d9672cc9a7180283bf052bc64b9631f54bfee5b5",
+      "performance_paste": "db359bd9eb9eb1a68f85c7e3533bdcc5b209c10454d641c13a706ec11264f530",
+      "last_uploaded_regression": "ce834a471d8e2e1bd115d56119ee0808056f04b93e2436d5dc917a3175c461b9"
+    }
+  },
+  "detection": {
+    "security_before": {
+      "cases": 180,
+      "tp": 30,
+      "fp": 17,
+      "tn": 73,
+      "fn": 60,
+      "unmeasured": 0,
+      "unmeasured_positive": 0,
+      "unmeasured_negative": 0,
+      "precision": 0.638298,
+      "recall": 0.333333,
+      "f1": 0.437956,
+      "false_positive_rate": 0.188889,
+      "measured_fraction": 1.0
+    },
+    "security_after": {
+      "cases": 180,
+      "tp": 71,
+      "fp": 17,
+      "tn": 73,
+      "fn": 19,
+      "unmeasured": 0,
+      "unmeasured_positive": 0,
+      "unmeasured_negative": 0,
+      "precision": 0.806818,
+      "recall": 0.788889,
+      "f1": 0.797753,
+      "false_positive_rate": 0.188889,
+      "measured_fraction": 1.0
+    },
+    "p1_before": {
+      "cases": 88,
+      "tp": 3,
+      "fp": 0,
+      "tn": 44,
+      "fn": 41,
+      "unmeasured": 0,
+      "unmeasured_positive": 0,
+      "unmeasured_negative": 0,
+      "precision": 1.0,
+      "recall": 0.068182,
+      "f1": 0.12766,
+      "false_positive_rate": 0.0,
+      "measured_fraction": 1.0
+    },
+    "p1_after": {
+      "cases": 88,
+      "tp": 44,
+      "fp": 0,
+      "tn": 44,
+      "fn": 0,
+      "unmeasured": 0,
+      "unmeasured_positive": 0,
+      "unmeasured_negative": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "measured_fraction": 1.0
+    },
+    "p1_candidate_only": {
+      "cases": 88,
+      "tp": 41,
+      "fp": 0,
+      "tn": 44,
+      "fn": 3,
+      "unmeasured": 0,
+      "unmeasured_positive": 0,
+      "unmeasured_negative": 0,
+      "precision": 1.0,
+      "recall": 0.931818,
+      "f1": 0.964706,
+      "false_positive_rate": 0.0,
+      "measured_fraction": 1.0
+    }
+  },
+  "additional_correct_detections": 41,
+  "new_labelled_false_positives": 0,
+  "lost_correct_detections": 0,
+  "out_of_label_additional_records": 3,
+  "candidate_fixtures": {
+    "positive_and_negative": 42,
+    "passed": true
+  },
+  "performance": {
+    "platform": {
+      "system": "Darwin",
+      "machine": "arm64",
+      "python": "3.12.13"
+    },
+    "scanner_version": "1.189.0",
+    "pairs": 5,
+    "warmups": 2,
+    "matches_reference": 12,
+    "metrics": {
+      "wall_seconds": {
+        "median_A": 2.133,
+        "median_B": 2.244,
+        "change_percent": 5.203938115330531,
+        "proposed_limit_percent": 20,
+        "within_proposed_limit": true
+      },
+      "child_cpu_seconds": {
+        "median_A": 2.010018,
+        "median_B": 2.115268,
+        "change_percent": 5.236271515976476,
+        "proposed_limit_percent": 20,
+        "within_proposed_limit": true
+      },
+      "native_batch_seconds": {
+        "median_A": 1.23,
+        "median_B": 1.336,
+        "change_percent": 8.617886178861788,
+        "proposed_limit_percent": null,
+        "within_proposed_limit": null
+      },
+      "total_benchmark_wall_seconds": {
+        "median_A": 2.228280499999528,
+        "median_B": 2.344236875003844,
+        "change_percent": 5.203850009204003,
+        "proposed_limit_percent": null,
+        "within_proposed_limit": null
+      },
+      "worker_elapsed_seconds": {
+        "median_A": 2.3303186249977443,
+        "median_B": 2.453050209005596,
+        "change_percent": 5.266729737782994,
+        "proposed_limit_percent": null,
+        "within_proposed_limit": null
+      },
+      "waited_child_peak_rss_bytes": {
+        "median_A": 125485056,
+        "median_B": 127303680,
+        "change_percent": 1.449275362318847,
+        "proposed_limit_percent": 25,
+        "within_proposed_limit": true
+      },
+      "worker_peak_rss_bytes": {
+        "median_A": 42647552,
+        "median_B": 43827200,
+        "change_percent": 2.766039185555136,
+        "proposed_limit_percent": 25,
+        "within_proposed_limit": true
+      }
+    },
+    "thresholds": "not_formally_approved"
+  },
+  "native_production": {
+    "platform": "darwin-arm64",
+    "scanner_version": "1.189.0",
+    "state": "passed",
+    "positive_matched": 48,
+    "negative_passed": 40,
+    "unique_rules_matched": 29,
+    "rule_language_pairs_matched": 38,
+    "native_errors": 0,
+    "native_skipped": 0
+  },
+  "operator_confirmations": {
+    "production_parity_exit": 0,
+    "production_parity_json": "successful rerun JSON not provided; earlier failed JSON excluded",
+    "ci_smoke_exit_codes": [
+      0,
+      1,
+      2
+    ],
+    "visual_acceptance": "approved by owner",
+    "final_regression": "owner reported regression tests passed; exact final full JSON not supplied",
+    "last_uploaded_regression": {
+      "groups": 44,
+      "groups_passed": 43,
+      "tests_recorded": 561,
+      "tests_credited": 557,
+      "remaining_failure": "older offline workflow; owner subsequently confirmed pass"
+    }
+  },
+  "real_project_smoke": {
+    "selected": 1924,
+    "nonpartial_native_targets": 1922,
+    "partial": 2,
+    "security_review_records": 31,
+    "quality_records": 7,
+    "exit": 2,
+    "seconds": 15.5,
+    "project_identity": "omitted",
+    "scope_excluded_relevant": 23
+  },
+  "limitations": [
+    "four legacy partial cases; 180 security scenarios fully measured",
+    "author-labelled synthetic corpus, no independent holdout or comparable real-project baseline",
+    "separate waited-child and worker RSS high-water marks, not concurrent process-tree memory",
+    "no clean native installation qualification for this reconstructed source archive",
+    "hosted CI not executed or verified here",
+    "public scope, legal and coverage policies not approved"
+  ]
+}

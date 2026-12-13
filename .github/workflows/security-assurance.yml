@@ -1,20 +1,38 @@
-name: Sentinel offline validation
+name: Sentinel offline platform validation
 on:
   workflow_dispatch:
+  pull_request:
 permissions:
   contents: read
 jobs:
-  offline-tests:
-    runs-on: ubuntu-latest
+  posix-regression:
+    name: Offline regression (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Run reviewed standalone regression
+        run: |
+          python3 --version
+          uname -sm
+          ./sentinel.sh --version
+          ./sentinel.sh scanners
+          python3 -B security/tests/run_standalone_regression.py
+  windows-boundary:
+    name: Native Windows unsupported-host boundary (not scanner qualification)
+    runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Check standalone launcher and offline scope
+      - name: Verify explicit native Windows limitation
         run: |
-          python3 --version
-          ./sentinel.sh --version
-          ./sentinel.sh scanners
-          python3 -m unittest discover -s sentinel/tests -p 'test_standalone_paths.py'
-          python3 -m unittest discover -s security/tests -p 'test_standalone_scope.py'
+          python --version
+          python -B -m unittest discover -s sentinel/tests -p test_platform_support.py -v

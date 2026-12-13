@@ -1,0 +1,324 @@
+{
+  "schema": "sentinel-rule-inventory-v1",
+  "revision": "SENT-INT.5",
+  "native_validation": "pending",
+  "semgrep": {
+    "sha256": "4b228e7180db2f52b978eec63bea10c99ca380f3a118f8048784f01b0328b291",
+    "rules": [
+      {
+        "id": "sentinel.python-shell-command",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "Shell execution",
+        "classification": "security_related_review",
+        "message": "Review shell execution with user-controlled values.",
+        "limitations": "Review shell-enabled subprocess and os shell calls; no data-flow proof.",
+        "origin": "existing_local_rule_refined",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.python-pickle-load",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "Deserialization",
+        "classification": "security_related_review",
+        "message": "Review deserialization of untrusted bytes.",
+        "limitations": "Pickle load/loads only; does not establish whether input is trusted.",
+        "origin": "existing_local_rule_retained",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.python-unsafe-yaml-load",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "YAML deserialization",
+        "classification": "security_related_review",
+        "message": "Review unsafe YAML deserialization of untrusted content.",
+        "limitations": "yaml.load review; explicit SafeLoader/CSafeLoader calls excluded; aliases and indirect loaders require native validation.",
+        "origin": "existing_local_rule_refined",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.python-weak-hash",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "Cryptography",
+        "classification": "security_related_review",
+        "message": "Review weak hash use for a security-sensitive purpose.",
+        "limitations": "MD5 and SHA-1 call sites; legitimate non-security hashes can match.",
+        "origin": "existing_local_rule_retained",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.python-file-path-from-input",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "File access",
+        "classification": "security_related_review",
+        "message": "Review file access paths for traversal and authorized directory boundaries.",
+        "limitations": "Path(...).read_bytes/read_text call sites; no path traversal proof.",
+        "origin": "existing_local_rule_refined",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.python-sql-string",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "SQL construction",
+        "classification": "security_related_review",
+        "message": "Review dynamic SQL; use bound parameters for untrusted values.",
+        "limitations": "Dynamic text and execute calls with inline f-string/concatenation; no SQL data-flow or database API proof.",
+        "origin": "existing_local_rule_refined",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.python-unbounded-url-fetch",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "Outbound requests",
+        "classification": "security_related_review",
+        "message": "Review outbound URL requests for untrusted destinations, redirects and timeouts.",
+        "limitations": "Selected requests/httpx get/post calls; not proof of SSRF, unsafe redirects or missing timeouts.",
+        "origin": "existing_local_rule_refined",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.python-secret-log",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "Credential logging",
+        "classification": "security_related_review",
+        "message": "Review possible credential logging; do not emit keys or tokens.",
+        "limitations": "Selected logger keyword arguments; other logging patterns not covered.",
+        "origin": "existing_local_rule_retained",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.python-jwt-unverified",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "JWT verification",
+        "classification": "security_related_review",
+        "message": "JWT claims must be validated with a signature and explicit algorithms.",
+        "limitations": "Literal verify_signature=False options; not a complete JWT policy audit.",
+        "origin": "existing_local_rule_retained",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.frontend-dangerous-html",
+        "languages": [
+          "typescript",
+          "javascript"
+        ],
+        "severity": "WARNING",
+        "category": "HTML rendering",
+        "classification": "security_related_review",
+        "message": "Review untrusted HTML rendering for XSS.",
+        "limitations": "Existing JSX dangerouslySetInnerHTML self-closing pattern; other sinks/forms not established.",
+        "origin": "existing_local_rule_retained",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.frontend-token-log",
+        "languages": [
+          "typescript",
+          "javascript"
+        ],
+        "severity": "WARNING",
+        "category": "Credential logging",
+        "classification": "security_related_review",
+        "message": "Review logging of access tokens or other secrets.",
+        "limitations": "Selected console token/api_key logging calls only.",
+        "origin": "existing_local_rule_retained",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.frontend-unsafe-window-open",
+        "languages": [
+          "typescript",
+          "javascript"
+        ],
+        "severity": "WARNING",
+        "category": "Window opener isolation",
+        "classification": "security_related_review",
+        "message": "Review external navigation and opener isolation.",
+        "limitations": "Two-argument window.open with literal _blank; other forms not established.",
+        "origin": "existing_local_rule_retained",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.frontend-dynamic-eval",
+        "languages": [
+          "typescript",
+          "javascript"
+        ],
+        "severity": "WARNING",
+        "category": "Dynamic evaluation",
+        "classification": "security_related_review",
+        "message": "Dynamic evaluation of untrusted data can execute script.",
+        "limitations": "eval and new Function call sites; no trust or exploitability proof.",
+        "origin": "existing_local_rule_refined",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.python-unverified-tls-context",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "TLS verification",
+        "classification": "security_related_review",
+        "message": "Review creation of a TLS context without certificate verification.",
+        "limitations": "Direct ssl._create_unverified_context calls only; does not establish a live connection.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://docs.python.org/3/library/ssl.html"
+      },
+      {
+        "id": "sentinel.python-insecure-temp-name",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "Temporary file safety",
+        "classification": "security_related_review",
+        "message": "Review temporary name generation; use atomic temporary file creation.",
+        "limitations": "Direct tempfile.mktemp calls; exploitability depends on use and directory access.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://docs.python.org/3/library/tempfile.html"
+      },
+      {
+        "id": "sentinel.frontend-inner-html-assignment",
+        "languages": [
+          "typescript",
+          "javascript"
+        ],
+        "severity": "WARNING",
+        "category": "HTML rendering",
+        "classification": "security_related_review",
+        "message": "Review HTML assignment for untrusted content and safe rendering.",
+        "limitations": "Direct innerHTML assignment; trusted or sanitized content may match.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Element/innerHTML"
+      },
+      {
+        "id": "sentinel.frontend-wildcard-message",
+        "languages": [
+          "typescript",
+          "javascript"
+        ],
+        "severity": "WARNING",
+        "category": "Cross-window messaging",
+        "classification": "security_related_review",
+        "message": "Review wildcard target origin; prefer a known recipient origin for sensitive messages.",
+        "limitations": "Direct window.postMessage with literal wildcard as second argument; no trust or receiver analysis.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage"
+      },
+      {
+        "id": "sentinel.python-quality-swallowed-exception",
+        "languages": [
+          "python"
+        ],
+        "severity": "INFO",
+        "category": "Reliability",
+        "classification": "general_code_quality",
+        "message": "Review silently discarded exceptions; handle or document expected failures.",
+        "limitations": "Bare except with pass body; intentional best-effort handling may match.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://docs.python.org/3/tutorial/errors.html"
+      },
+      {
+        "id": "sentinel.python-quality-mutable-default",
+        "languages": [
+          "python"
+        ],
+        "severity": "INFO",
+        "category": "Correctness",
+        "classification": "general_code_quality",
+        "message": "Review mutable default arguments shared between calls.",
+        "limitations": "Function definitions with empty list or dictionary defaults; intentional shared state may match.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://docs.python.org/3/tutorial/controlflow.html#default-argument-values"
+      },
+      {
+        "id": "sentinel.frontend-quality-debugger",
+        "languages": [
+          "typescript",
+          "javascript"
+        ],
+        "severity": "INFO",
+        "category": "Maintainability",
+        "classification": "general_code_quality",
+        "message": "Review debugger statements before distributing production code.",
+        "limitations": "Explicit debugger statement; intentional development or test breakpoints may match.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/debugger"
+      },
+      {
+        "id": "sentinel.frontend-quality-empty-catch",
+        "languages": [
+          "typescript",
+          "javascript"
+        ],
+        "severity": "INFO",
+        "category": "Reliability",
+        "classification": "general_code_quality",
+        "message": "Review empty catch blocks; handle or document expected failures.",
+        "limitations": "Try with empty named catch block; intentional best-effort handling may match.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch"
+      }
+    ]
+  },
+  "gitleaks": {
+    "sha256": "baa3a30ac4b18aa606ab6ca762ea84d6e9e2ed504e5806d00f5bdbd6a80ac0b6",
+    "upstream_defaults": true,
+    "rules": [
+      {
+        "id": "sentinel-llm-key-assignment",
+        "message": "Likely LLM provider credential assignment",
+        "origin": "existing_local_rule_retained",
+        "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel-stripe-or-jwt-secret-assignment",
+        "message": "Likely Stripe or JWT secret assignment",
+        "origin": "existing_local_rule_retained",
+        "provenance_status": "repository_origin_rights_review_pending"
+      }
+    ]
+  },
+  "limitations": [
+    "Eight locally authored expansion rules; four general code-quality rules. Native acceptance and owner provenance review pending.",
+    "No full taint analysis or comprehensive language/framework coverage.",
+    "No upstream registry rule downloads or new scanner integration.",
+    "Upstream Gitleaks rule count depends on the approved executable; not inventoried here.",
+    "Inventory describes configured rules, not actual execution or detection coverage."
+  ]
+}

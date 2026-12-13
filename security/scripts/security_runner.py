@@ -1,5 +1,5 @@
 """File purpose: Operator-invoked SEC-3.1 scanner orchestration with fail-closed pins.
-Version/date: SENT-STD.3.9A.1 / 2026-12-12
+Version/date: SENT-KP.7.2 / 2026-12-13
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -930,6 +930,7 @@ def _normalize_semgrep(data: object, *, batch: tuple[str, ...] | None = None) ->
         warnings.append({"type": kind, "level": "warn", "code": 3,
                          "path": redact(path), "lines": sorted(set(lines))})
     findings = []
+    kp_ids = None
     for row in data["results"]:
         if not isinstance(row, dict) or not isinstance(row.get("extra"), dict) or not isinstance(row.get("start"), dict):
             raise ValueError("Semgrep finding has an unexpected structure")
@@ -941,7 +942,20 @@ def _normalize_semgrep(data: object, *, batch: tuple[str, ...] | None = None) ->
                 _semgrep_warning_path(row.get("path"), batch)
             except SemgrepAnalysisError as exc:
                 raise SemgrepAnalysisError("Semgrep finding path is outside the verified batch") from exc
-        findings.append({"check_id": redact(row.get("check_id", "")),
+        native_id = row.get("check_id", "")
+        safe_id = redact(native_id)
+        # Only reviewed KP identities can bypass generic text redaction. Never
+        # retain arbitrary native prefixes or reconstruct redacted strings.
+        if isinstance(native_id, str) and "sentinel.kp." in native_id:
+            from sentinel.rule_inventory import inspect_rules
+            if kp_ids is None:
+                catalog = inspect_rules(ROOT)
+                kp_ids = {r['id'] for r in catalog['semgrep']['rules'] if r['id'].startswith('sentinel.kp.')}
+            matches = [rid for rid in kp_ids if native_id == rid or native_id.endswith('.' + rid)]
+            if len(matches) != 1:
+                raise ValueError("Native KP rule identity not in reviewed inventory")
+            safe_id = matches[0]
+        findings.append({"check_id": safe_id,
                          "path": redact(row.get("path", "")),
                          "start": {"line": line},
                          "extra": {"severity": row["extra"].get("severity"),

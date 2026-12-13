@@ -1,16 +1,24 @@
 # BLACKSMITH SENTINEL — Engineering reference
 
+## Internal beta operating reference
+
+For current rules see [RULES.md](RULES.md); for the release evidence and exact operator/source-runtime distinction see [RELEASE_EVIDENCE.md](RELEASE_EVIDENCE.md). The final interactive result renderer (`sentinel/assessment.py`) summarizes severity and code quality, current vs retained findings, native evidence and scope limitations, deterministic role-based actions and detailed report/findings/diagnostic navigation. `SENTINEL_TERMINAL_THEME=light|dark|auto` and `NO_COLOR=1` affect presentation only. Menu operation, managed scanner trust, reporting, scope and CI contracts remain the same. Historical sections below are retained; any 13/21-rule or 45/70-assertion numbers refer to earlier revisions.
+
 Historical development and detailed diagnostics retained from the v0.7.1 baseline. For current installation, supported platforms and CI/CT, start with [README.md](README.md). Historical version and approval references below are evidence for their respective milestones, not current release pins. The reviewed release manifest and host-specific locks are authoritative.
 
 # BLACKSMITH SENTINEL
 
 **Software Security & Code Quality Assurance** — BLACK< SMITH Labs
 
-Standalone development baseline based on v0.7.1, toward v0.8.0. Sentinel is a lightweight terminal application for managing integrity-verified security scanners and assessing independent software projects. No database, web service or external AI connection is required.
+Current internal beta v0.8.0-beta.1; publication deferred. Sentinel is a lightweight terminal application for managing integrity-verified security scanners and assessing independent software projects. No database, web service or external AI connection is required.
 
 > Development source baseline, not a production-certified release. Native fresh-clone scanner installation and real scanner acceptance remain pending. See VALIDATION.md before public distribution.
 
-## Current rule pack — SENT-INT.5
+## Current rule pack — SENT-KP.7.2
+
+The active Semgrep configuration now contains 29 rules (25 security review, four code quality; 20 Python, nine JavaScript and nine TypeScript), exactly the tested KP.5.1 B configuration. The original 21 definitions and all eight KP.4.1 candidate definitions are unchanged. The native bundled fixture contract expands to 48 positive and 40 negative assertions, 38 rule/language pairs. Run `./sentinel.sh rules validate --json` using the verified managed scanner; the operator's Semgrep 1.189.0 native report passed 88/88 for this configuration. Local validation must be renewed when config, fixtures or approved runtime change. The 42 candidate development fixtures and 208 frozen Semgrep scenarios remain separate. Run the KP.7.3 production benchmark for direct parity with the previous native B evidence. No gate, runtime pin, scanner or dependency change.
+
+## Historical rule pack — SENT-INT.5
 
 The controlled local expansion contains 21 Semgrep rules: 17 security review rules and four code-quality rules. The original 13 rule definitions are unchanged. Eight new locally authored rules use the existing managed scanner and local YAML configuration; Python has 13 rules, JavaScript and TypeScript eight each. Gitleaks retains two local rules and upstream defaults; OSV and Zizmor are unchanged. No downloaded registry packs, new scanners or automatic fixes are introduced.
 
@@ -21,7 +29,7 @@ Security findings remain potential weaknesses until reviewed. Code-quality findi
 
 ## SENT-INT.5A — compatibility and rule-level review
 
-The 21-rule pack is unchanged. The existing report-only command (`./sentinel.sh report --target "/path/to/project"`) regenerates the consolidated report from retained evidence, without running a scanner. It adds a Semgrep rule-level section with exact native rule IDs, current/historical counts, current shipped reference guidance, limitations and recommended review. Rule guidance is not historical rule-definition attestation or proof of a defect. Finding identities and security/quality categories are unchanged.
+At SENT-INT.5A the 21-rule pack was unchanged; that diagnostic now reads the hash-verified historical archive. The existing report-only command (`./sentinel.sh report --target "/path/to/project"`) regenerates the consolidated report from retained evidence, without running a scanner. It adds a Semgrep rule-level section with exact native rule IDs, current/historical counts, current shipped reference guidance, limitations and recommended review. Rule guidance is not historical rule-definition attestation or proof of a defect. Finding identities and security/quality categories are unchanged.
 
 For a focused differential scan with the approved managed runtime:
 

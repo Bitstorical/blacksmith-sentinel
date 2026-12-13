@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.8.0-beta.1 — 2026-12-13 (internal beta; not published)
+
+- SENT-KP.1–7: add eight Cloudflare-informed deterministic Semgrep rules to the original 21; exact measured B configuration, MIT provenance, updated rule inventory, native 88-assertion validation and production report-ID/remediation integration.
+- Frozen synthetic detection benchmark: 30 -> 71 correct security detections; paired runtime +5.20%, CPU +5.24%, child RSS +1.45%, worker RSS +2.77%. No additional labelled false positives or existing detection losses. Historical corpus, labels and scanner policies unchanged.
+- SENT-KP.7.3A/B: fix production qualification report path and restore missing platform tests. Local CI/CT 0/1/2 smoke and real-project operational smoke recorded.
+- SENT-UX.1.2–1.3A: centered branding, grouped action-oriented assessment, severity/coverage/current-vs-retained evidence, deterministic recommendations and on-demand report/diagnostic views; improved contrast and alignment. Restore reviewed offline workflow and canonical test-owned temp paths without weakening production no-follow protection.
+- SENT-KP.8: bump application version, refresh user/engineering/CI documentation, consolidate release evidence and prepare clean internal source distribution. Publication deferred by owner; public gates unchanged. Historical entries below describe prior milestones.
+
 ## SENT-UX.1.1 — 2026-12-13 (interactive screen lifecycle)
 
 - Clear the visible screen and home the cursor on interactive view transitions and exit; preserve scrollback and skip clearing for redirected, CI and dumb terminals. Keep result output visible until acknowledgement; retain existing scanner and headless contracts.

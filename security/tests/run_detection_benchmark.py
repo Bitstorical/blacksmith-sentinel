@@ -1,5 +1,5 @@
 """File purpose: Fixed, scenario-labelled native detection effectiveness benchmark.
-Version/date: SENT-STD.3.10 / 2026-12-13
+Version/date: SENT-KP.7.3 / 2026-12-13
 Company: Black < Smith Labs
 Owner: Habip.D
 
@@ -17,13 +17,16 @@ import json
 import platform
 from pathlib import Path
 import re
-import resource
 import sys
 import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'security/scripts')]
+if __name__ == '__main__':
+    from sentinel.platform_support import require_supported_host
+    require_supported_host()
+import resource
 import security_runner as runner
 from coverage_evidence import _verify_inventory
 from standalone_scope import Scope, _open_regular_nofollow
@@ -33,6 +36,11 @@ from sentinel.services.locking import operation_lock
 
 CORPUS = ROOT / 'security/tests/benchmark/cases.json'
 CORPUS_SHA256 = '9a7767e22378ff17800d002b31c1620966b5106b406dc962a433fa4cde7daddb'
+KP_CORPUS = CORPUS.parent / 'kp-p1-cases.json'
+KP_FREEZE = CORPUS.parent / 'kp-baseline-freeze.json'
+KP_CORPUS_SHA256 = 'b56926ca8ffb127e570d8c4cd2da4b3a4bc1605f6244c25d13ed607415f0a54b'
+KP_FREEZE_SHA256 = '3e63d80c85bf89506f5a221fc0f385e0c8dc9383e843e00b5ea701bc470ec2b1'
+KP_COUNTS = {'KP-001':12,'KP-002':12,'KP-003':12,'KP-004':12,'KP-005':16,'KP-006':8,'KP-007':8,'KP-008':8}
 SCANNERS = ('semgrep', 'gitleaks', 'zizmor', 'osv')
 COUNTS = {'semgrep': 120, 'gitleaks': 8, 'zizmor': 4, 'osv': 4}
 STATES = {'native_target_reported', 'native_package_source_reported', 'finding_evidence_only', 'partial', 'native_skipped', 'unknown'}
@@ -50,6 +58,33 @@ def read_bounded(path, limit):
     return raw
 
 
+PROMOTED_CONFIG_SHA256 = 'b4a1295c2900064f0f03bc2bb63aed60c36b0ff98c2d4000cc537ede9667162f'
+PROMOTED_INVENTORY_SHA256 = '9f294665a17e6cae7fc300ee99853df384fac541b68a21da28b732f4fd2ea961'
+
+
+def archived_catalog():
+    raw = read_bounded(KP_FREEZE, 64 * 1024)
+    if digest(raw) != KP_FREEZE_SHA256:
+        raise ValueError('KP freeze differs from reviewed digest')
+    freeze = json.loads(raw)
+    for name, expected in freeze['snapshot_files'].items():
+        if digest(read_bounded(KP_FREEZE.parent/name, 512*1024)) != expected:
+            raise ValueError('Archived baseline differs from frozen original')
+    return json.loads(read_bounded(KP_FREEZE.parent/'kp-baseline-rule-inventory.json',512*1024))
+
+
+def active_pack_state():
+    catalog = inspect_rules(ROOT)
+    config = digest(read_bounded(ROOT/'security/configs/semgrep/sentinel.yml',512*1024))
+    inventory = digest(read_bounded(ROOT/'security/configs/rule-inventory.json',512*1024))
+    frozen = archived_catalog()
+    if config == frozen['semgrep']['sha256'] and inventory == '71a26587b8d3d1f7d7820657288d563bc95aec1b458d068eab58f87104237c7c':
+        return 'original'
+    if config == PROMOTED_CONFIG_SHA256 and inventory == PROMOTED_INVENTORY_SHA256 and catalog['semgrep']['rules'][:21] == frozen['semgrep']['rules']:
+        return 'promoted'
+    raise ValueError('Active configuration differs from reviewed original or promoted pack')
+
+
 def load_corpus():
     raw = read_bounded(CORPUS, 512 * 1024)
     if digest(raw) != CORPUS_SHA256:
@@ -60,7 +95,8 @@ def load_corpus():
     cases = doc['cases']
     if Counter(c['scanner'] for c in cases) != COUNTS or len({c['id'] for c in cases}) != len(cases):
         raise ValueError('Benchmark inventory mismatch')
-    catalog = inspect_rules(ROOT)
+    active_pack_state()
+    catalog = archived_catalog()
     rules = {(rule['id'], language) for rule in catalog['semgrep']['rules'] for language in rule['languages']}
     observed = {(c['rule'], c['language']) for c in cases if c['scanner'] == 'semgrep'}
     if observed != rules:
@@ -86,6 +122,45 @@ def load_corpus():
         if any(v != {True,False} for v in groups.values()):
             raise ValueError('Benchmark label pair missing')
     return doc
+
+
+
+def load_kp_baseline(*, allow_promoted=False):
+    """Opt-in combined corpus, fail closed unless the original active pack matches."""
+    legacy = load_corpus()
+    freeze_raw = read_bounded(KP_FREEZE, 64 * 1024)
+    extension_raw = read_bounded(KP_CORPUS, 512 * 1024)
+    if digest(freeze_raw) != KP_FREEZE_SHA256 or digest(extension_raw) != KP_CORPUS_SHA256:
+        raise ValueError('KP benchmark freeze or corpus differs from reviewed digest')
+    freeze = json.loads(freeze_raw)
+    extension = json.loads(extension_raw)
+    if (freeze['schema'] != 'sentinel-kp-baseline-freeze-v1'
+        or extension['schema'] != 'sentinel-kp-p1-corpus-v1'
+        or freeze['original_cases_sha256'] != CORPUS_SHA256
+        or freeze['extension_cases_sha256'] != KP_CORPUS_SHA256):
+        raise ValueError('KP freeze schema or identity mismatch')
+    state = active_pack_state()
+    if state != 'original' and not allow_promoted:
+        raise ValueError('Active baseline pack differs from frozen original; use the archived pre-integration checkout for KP.2.3')
+    for name, expected_hash in freeze['snapshot_files'].items():
+        if digest(read_bounded(KP_FREEZE.parent / name, 512 * 1024)) != expected_hash:
+            raise ValueError('Archived baseline differs from frozen original')
+    cases = extension['cases']
+    if Counter(c['family'] for c in cases) != KP_COUNTS or len({c['id'] for c in cases}) != 88:
+        raise ValueError('KP case inventory mismatch')
+    balances = Counter((c['family'], c['expected']) for c in cases)
+    if any(balances[(family, expected)] != total // 2 for family, total in KP_COUNTS.items() for expected in (True, False)):
+        raise ValueError('KP family label imbalance')
+    for c in cases:
+        suffix = {'python':'.py','javascript':'.js','typescript':'.ts'}.get(c['language'])
+        if (c['scanner'] != 'semgrep' or not re.fullmatch(r'K[0-9]{3}', c['id'])
+            or suffix is None or c['path'] != f"cases/{c['id']}{suffix}"
+            or type(c['expected']) is not bool or not re.fullmatch(r'sentinel\.kp\.[a-z-]+', c['rule'])
+            or c['matching_rule_ids'] != [c['rule']] + (['sentinel.python-unsafe-yaml-load'] if c['family']=='KP-004' else [])
+            or not isinstance(c['source'], str) or not 0 < len(c['source'].encode()) <= 8192):
+            raise ValueError('Invalid KP case or matching policy')
+    return {**legacy, 'version':extension['version'], 'cases':legacy['cases']+cases,
+            'label_policy':legacy['label_policy']+' '+extension['label_policy'], 'kp_freeze':freeze}
 
 
 def materialize(project, cases):
@@ -125,7 +200,7 @@ def extract_findings(scanner, data, project, cases):
             raise ValueError('Missing benchmark finding identity')
         same = rule == c['rule']
         if scanner == 'semgrep':
-            same = same or rule.endswith('.'+c['rule'])
+            same = any(rule == rid or rule.endswith('.'+rid) for rid in c.get('matching_rule_ids',[c['rule']]))
         if scanner == 'osv':
             same = (same or rule in c['aliases']) and package == (c['package'],c['version'],'PyPI')
         if same: matched[c['id']] += 1
@@ -190,7 +265,8 @@ def score_cases(cases, matched, coverage, accepted):
         hit_supported=present and state in {'native_target_reported','native_package_source_reported','finding_evidence_only'}
         qualified=outcome if usable and (nonpartial or (hit_supported and c['scanner']=='gitleaks')) else 'unmeasured'
         results.append({'id':c['id'],'scanner':c['scanner'],'rule':c['rule'],'language':c['language'],
-                        'scenario':c['scenario'], 'partition':('known_parser_stress' if c['scenario']=='parser_stress' else 'scenario_benchmark'),
+                        'scenario':c['scenario'], 'partition':('kp_p1_extension' if c.get('family') else 'known_parser_stress' if c['scenario']=='parser_stress' else 'scenario_benchmark'),
+                        **({'family':c['family'],'matching_rule_ids':c['matching_rule_ids']} if c.get('family') else {}),
                         'rule_language':c['rule']+' / '+c['language'],'expected':c['expected'],'rationale':c['rationale'],
                         'label_domain': ('code_quality' if c['rule'] in QUALITY_RULE_IDS else
                                          {'semgrep':'security_review','gitleaks':'synthetic_credential_marker',
@@ -262,6 +338,9 @@ def scanner_run(manifest, scanner, cases, base, reports):
             'by_language':grouped(results,'language'),'by_scenario':grouped(results,'scenario'),
             'by_label_domain':grouped(results,'label_domain'),'by_rule_language':grouped(results,'rule_language'),
             'by_partition':grouped(results,'partition'),
+            **({'by_kp_family':grouped([r for r in results if r.get('family')],'family'),
+                'legacy_semgrep_summary':summarize([r for r in results if not r.get('family')]),
+                'kp_extension_summary':summarize([r for r in results if r.get('family')])} if any(r.get('family') for r in results) else {}),
             'cases':results}
 
 
@@ -270,13 +349,18 @@ def main():
     p.add_argument('--yes',action='store_true',help='Authorize local native synthetic scans')
     p.add_argument('--with-osv',action='store_true',help='Authorize online OSV lookup of the four synthetic pinned package versions')
     p.add_argument('--scanner',choices=SCANNERS,action='append',help='Select a subset; default all local scanners, OSV only with --with-osv')
+    p.add_argument('--kp-baseline',action='store_true',help='Measure frozen original pack against 208 Semgrep cases; no candidate rules or OSV')
     args=p.parse_args()
     if not args.yes: p.error('Explicit --yes required')
     if args.scanner and 'osv' in args.scanner and not args.with_osv: p.error('OSV requires explicit --with-osv')
-    selected=set(args.scanner or (SCANNERS if args.with_osv else SCANNERS[:-1]))
+    if args.kp_baseline and (args.with_osv or (args.scanner and set(args.scanner) != {'semgrep'})):
+        p.error('--kp-baseline supports Semgrep only')
+    selected={'semgrep'} if args.kp_baseline else set(args.scanner or (SCANNERS if args.with_osv else SCANNERS[:-1]))
     try:
-        doc=load_corpus(); started=time.monotonic(); rows=[]
+        doc=load_kp_baseline() if args.kp_baseline else load_corpus(); started=time.monotonic(); rows=[]
         with operation_lock(Paths(ROOT)), tempfile.TemporaryDirectory(prefix='sentinel-benchmark-') as target, tempfile.TemporaryDirectory(prefix='benchmark-',dir=Paths(ROOT).operation_directory) as reports:
+            if args.kp_baseline:
+                load_kp_baseline()  # Recheck after acquiring the operation lock.
             manifest=runner.load_manifest()
             manifest_hash=digest(_read(runner.MANIFEST))
             configs={name:{str(p.relative_to(ROOT)):digest(_read(p)) for p in runner._standalone_configs(name)} for name in selected}
@@ -296,9 +380,12 @@ def main():
                                  'diagnostic':type(exc).__name__,'summary':summarize(results),'cases':results})
             if manifest_hash!=digest(_read(runner.MANIFEST)) or any(digest(_read(ROOT/p))!=h for group in configs.values() for p,h in group.items()):
                 raise ValueError('Approved scanner manifest or config changed during benchmark')
+            if args.kp_baseline:
+                load_kp_baseline()  # Recheck immutable input and inventory after execution.
         accepted=all(r['accepted'] for r in rows if r['scanner'] in selected)
         result={'schema':'sentinel-detection-benchmark-v1','timestamp':datetime.now(timezone.utc).isoformat(),
-                'corpus_version':doc['version'],'corpus_sha256':CORPUS_SHA256,'label_policy':doc['label_policy'],
+                'corpus_version':doc['version'],'corpus_sha256':(digest((CORPUS_SHA256+KP_CORPUS_SHA256).encode('ascii')) if args.kp_baseline else CORPUS_SHA256),'label_policy':doc['label_policy'],
+                **({'kp_baseline':{'freeze_sha256':KP_FREEZE_SHA256,'legacy_corpus_sha256':CORPUS_SHA256,'extension_corpus_sha256':KP_CORPUS_SHA256,'combined_digest_policy':'sha256 of concatenated lowercase hex corpus digests','freeze':doc['kp_freeze']}} if args.kp_baseline else {}),
                 'manifest_sha256':manifest_hash,'config_sha256':configs,'selected_scanners':sorted(selected),
                 'state':'measured' if accepted else 'incomplete','release_gate':'unchanged_not_evaluated',
                 'thresholds':'not_approved','review_required': (not accepted or any(

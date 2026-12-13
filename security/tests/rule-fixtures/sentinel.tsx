@@ -41,3 +41,11 @@ function additionalExamples(element, value) {
   // ok: sentinel.frontend-quality-empty-catch
   try { operation(); } catch (err) { throw err; }
 }
+
+// SENT-KP.7.2: synthetic fixture; never execute.
+function kpHtml(node: Element, markup: string) {
+  // ruleid: sentinel.kp.dom-html-sink
+  node.outerHTML = markup;
+  // ok: sentinel.kp.dom-html-sink
+  node.outerHTML = "<p>fixed</p>";
+}

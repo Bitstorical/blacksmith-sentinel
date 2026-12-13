@@ -1,5 +1,5 @@
 """File purpose: Adapt Sentinel CLI and menu to existing SEC-3.x runner and reports.
-Version/date: SENT-STD.3.9A / 2026-12-12
+Version/date: SENT-UX.1.3 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -14,10 +14,13 @@ import os
 import re
 import sys
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable
+from typing import Callable, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from sentinel.assessment import Evidence
 
 from sentinel import NAMES, PROFILES, SINGLE_CHECKS
 from sentinel.config import Paths
@@ -33,6 +36,7 @@ class ScanResult:
     run_id: str
     state: str
     report_path: Path
+    evidence: Evidence | None = None
 
 
 class SecurityService:
@@ -91,7 +95,7 @@ class SecurityService:
             # Reporting remains attempted even when metadata cannot be saved.
             print(f"Sentinel: could not mark run {state} ({type(exc).__name__})", file=sys.stderr)
 
-    def scan(self, target: str, *, profile: str | None = None) -> ScanResult:
+    def scan(self, target: str, *, profile: str | None = None, capture_assessment: bool = False) -> ScanResult:
         self.paths.require_legacy_execution()
         if target not in SINGLE_CHECKS + PROFILES:
             raise ValueError(f"Unsupported security check: {target}")
@@ -110,6 +114,10 @@ class SecurityService:
             if outcome.cancelled or outcome.timed_out:
                 self._mark_attempt(target, "cancelled" if outcome.cancelled else "timeout", profile=profile)
             # SEC-3.x report generation remains independent of scan coverage/status.
+            summary_path = report_root / "security-summary.json"
+            markdown_path = report_root / "security-summary.md"
+            before_summary = self._status_identity(summary_path) if capture_assessment else None
+            before_markdown = self._status_identity(markdown_path) if capture_assessment else None
             report_outcome = self.report(profile=profile)
             status_changed = (after_status := self._status_identity(status_path)) is not None and after_status != before_status
             state = "cancelled" if outcome.cancelled else "timeout" if outcome.timed_out else {0: "completed", 1: "completed_with_findings"}.get(outcome.exit_code, "failed")
@@ -134,15 +142,27 @@ class SecurityService:
                 except (OSError, ValueError, TypeError):
                     pass
             result = ScanResult(target, outcome, report_outcome, run_id, state, report_root / "security-summary.md")
+            if capture_assessment:
+                from sentinel.assessment import capture
+                report_ok = (report_outcome.exit_code == 0 and not report_outcome.cancelled and not report_outcome.timed_out)
+                result.evidence = capture(self.paths, target, profile, report_root,
+                    status_changed=status_changed,
+                    summary_changed=self._status_identity(summary_path) != before_summary,
+                    markdown_changed=self._status_identity(markdown_path) != before_markdown,
+                    report_ok=report_ok, interrupted=outcome.cancelled or outcome.timed_out)
             self._remember(result, status_changed=status_changed, profile=profile)
             if self.paths.standalone:
                 try:
-                    self._archive(result, report_root)
+                    if capture_assessment:
+                        self._archive(result, report_root, announce=False)
+                        result.evidence = replace(result.evidence, archive_path=self.paths.project_report_root / "history" / result.run_id)
+                    else:
+                        self._archive(result, report_root)
                 except (OSError, ValueError) as exc:
                     print(f"Assessment history could not be archived: {type(exc).__name__}", file=sys.stderr)
             return result
 
-    def _archive(self, result: ScanResult, source: Path) -> None:
+    def _archive(self, result: ScanResult, source: Path, *, announce: bool = True) -> None:
         # Snapshot sanitized evidence only. Latest is an active ledger, history is immutable by convention.
         import shutil
         dest = self.paths.project_report_root / "history" / result.run_id
@@ -177,7 +197,8 @@ class SecurityService:
                 out = dest / p.relative_to(source)
                 out.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
                 shutil.copyfile(p, out); out.chmod(0o600)
-        print(f"Assessment history: {dest}")
+        if announce:
+            print(f"Assessment history: {dest}")
 
     def _remember(self, result: ScanResult, *, status_changed: bool, profile: str | None = None) -> None:
         """Retain per-invocation metadata because SEC-3.1 run-status is last-run only."""

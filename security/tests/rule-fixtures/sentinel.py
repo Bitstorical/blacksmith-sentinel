@@ -105,3 +105,43 @@ def dict_default(items={}):
 # ok: sentinel.python-quality-mutable-default
 def fresh_default(items=None):
     return [] if items is None else items
+
+
+# SENT-KP.7.2: reviewed direct examples; never execute.
+import django.template
+import flask
+import transformers
+
+
+def kp_examples(token, key, raw, model):
+    # ruleid: sentinel.kp.jwt-time-validation-disabled
+    jwt.decode(token, key, options={"verify_exp": False})
+    # ok: sentinel.kp.jwt-time-validation-disabled
+    jwt.decode(token, key, options={"verify_exp": True})
+    # ruleid: sentinel.kp.jwt-identity-validation-disabled
+    jwt.decode(token, key, options={"verify_aud": False})
+    # ok: sentinel.kp.jwt-identity-validation-disabled
+    jwt.decode(token, key, options={"verify_aud": True})
+    # ruleid: sentinel.kp.http-tls-verification-disabled
+    httpx.AsyncClient(verify=False)
+    # ok: sentinel.kp.http-tls-verification-disabled
+    httpx.AsyncClient(verify=True)
+    # ruleid: sentinel.kp.yaml-explicit-unsafe-load
+    yaml.unsafe_load(raw)
+    # ok: sentinel.kp.yaml-explicit-unsafe-load
+    yaml.safe_load(raw)
+    # ruleid: sentinel.kp.django-autoescape-disabled
+    django.template.Engine(autoescape=False)
+    # ok: sentinel.kp.django-autoescape-disabled
+    django.template.Engine(autoescape=True)
+    # ruleid: sentinel.kp.model-remote-code-trust
+    transformers.AutoTokenizer.from_pretrained(model, trust_remote_code=True)
+    # ok: sentinel.kp.model-remote-code-trust
+    transformers.AutoTokenizer.from_pretrained(model, trust_remote_code=False)
+
+
+kp_app = flask.Flask(__name__)
+# ruleid: sentinel.kp.flask-debug-enabled
+kp_app.run(debug=True)
+# ok: sentinel.kp.flask-debug-enabled
+kp_app.run(debug=False)

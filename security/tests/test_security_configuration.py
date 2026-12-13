@@ -1,6 +1,6 @@
-"""File purpose: SEC-3.0 configuration and manual CI safety unit tests.
-Version/date: v0.1.2 / 2026-11-13
-Company: Blacksmith Labs
+"""File purpose: Offline configuration and CI safety unit tests.
+Version/date: SENT-KP.7.3 / 2026-12-13
+Company: Black < Smith Labs
 Owner: Habip.D
 """
 
@@ -38,11 +38,20 @@ class SecurityConfigurationTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(security_runner.verified_tool(manifest, name)["verification_state"], "verified")
 
-    def test_manual_workflow_has_no_automatic_trigger(self) -> None:
+    def test_offline_workflow_has_only_reviewed_triggers_and_no_native_scan(self) -> None:
         text = (ROOT / ".github/workflows/security-assurance.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", text)
         self.assertNotIn("\n  push:", text)
-        self.assertNotIn("\n  pull_request:", text)
+        self.assertIn("\n  pull_request:", text)
+        self.assertNotIn("pull_request_target:", text)
+        self.assertNotIn("schedule:", text)
+        self.assertIn("persist-credentials: false", text)
+        self.assertIn("python3 -B security/tests/run_standalone_regression.py", text)
+        self.assertIn("test_platform_support.py", text)
+        self.assertNotIn("scan quick", text)
+        self.assertNotIn("scan full", text)
+        self.assertNotIn("--allow-network", text)
+        self.assertNotIn("continue-on-error", text)
         self.assertIn("permissions:\n  contents: read", text)
 
     def test_active_target_is_refused_without_policy_and_acknowledgement(self) -> None:

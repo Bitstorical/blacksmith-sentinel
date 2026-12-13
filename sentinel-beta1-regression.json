@@ -1,0 +1,367 @@
+{
+  "schema": "sentinel-standalone-regression-v1",
+  "state": "passed",
+  "scope": "full",
+  "groups": 44,
+  "groups_passed": 44,
+  "tests_passed": 561,
+  "tests_recorded": 561,
+  "tests_skipped": 0,
+  "elapsed_seconds": 30.21,
+  "native_scanner_acceptance": "not_run",
+  "actual_source_coverage": "not_measured",
+  "results": [
+    {
+      "group": "security/tests/test_generic_discovery.py",
+      "state": "passed",
+      "tests": 9,
+      "skipped": 0,
+      "passed": 9,
+      "seconds": 0.233
+    },
+    {
+      "group": "security/tests/test_native_rule_validation.py",
+      "state": "passed",
+      "tests": 18,
+      "skipped": 0,
+      "passed": 18,
+      "seconds": 0.306
+    },
+    {
+      "group": "security/tests/test_offline_ai_generalization.py",
+      "state": "passed",
+      "tests": 12,
+      "skipped": 0,
+      "passed": 12,
+      "seconds": 0.561
+    },
+    {
+      "group": "security/tests/test_release_cache.py",
+      "state": "passed",
+      "tests": 3,
+      "skipped": 0,
+      "passed": 3,
+      "seconds": 0.105
+    },
+    {
+      "group": "security/tests/test_rule_inventory.py",
+      "state": "passed",
+      "tests": 10,
+      "skipped": 0,
+      "passed": 10,
+      "seconds": 0.171
+    },
+    {
+      "group": "security/tests/test_scan_targets.py",
+      "state": "passed",
+      "tests": 14,
+      "skipped": 0,
+      "passed": 14,
+      "seconds": 0.593
+    },
+    {
+      "group": "security/tests/test_scanner_applicability.py",
+      "state": "passed",
+      "tests": 18,
+      "skipped": 0,
+      "passed": 18,
+      "seconds": 0.32
+    },
+    {
+      "group": "security/tests/test_scanner_execution.py",
+      "state": "passed",
+      "tests": 33,
+      "skipped": 0,
+      "passed": 33,
+      "seconds": 0.407
+    },
+    {
+      "group": "security/tests/test_scanner_registry_integration.py",
+      "state": "passed",
+      "tests": 11,
+      "skipped": 0,
+      "passed": 11,
+      "seconds": 0.293
+    },
+    {
+      "group": "security/tests/test_scanner_runtime.py",
+      "state": "passed",
+      "tests": 10,
+      "skipped": 0,
+      "passed": 10,
+      "seconds": 0.218
+    },
+    {
+      "group": "security/tests/test_scope_boundaries.py",
+      "state": "passed",
+      "tests": 23,
+      "skipped": 0,
+      "passed": 23,
+      "seconds": 0.462
+    },
+    {
+      "group": "security/tests/test_scope_completion.py",
+      "state": "passed",
+      "tests": 11,
+      "skipped": 0,
+      "passed": 11,
+      "seconds": 0.177
+    },
+    {
+      "group": "security/tests/test_sec33_gitleaks_provenance.py",
+      "state": "passed",
+      "tests": 16,
+      "skipped": 0,
+      "passed": 16,
+      "seconds": 0.195
+    },
+    {
+      "group": "security/tests/test_sec36_bootstrap.py",
+      "state": "passed",
+      "tests": 11,
+      "skipped": 0,
+      "passed": 11,
+      "seconds": 0.161
+    },
+    {
+      "group": "security/tests/test_security_activation.py",
+      "state": "passed",
+      "tests": 16,
+      "skipped": 0,
+      "passed": 16,
+      "seconds": 0.144
+    },
+    {
+      "group": "security/tests/test_security_configuration.py",
+      "state": "passed",
+      "tests": 4,
+      "skipped": 0,
+      "passed": 4,
+      "seconds": 0.068
+    },
+    {
+      "group": "security/tests/test_security_consolidation.py",
+      "state": "passed",
+      "tests": 5,
+      "skipped": 0,
+      "passed": 5,
+      "seconds": 0.105
+    },
+    {
+      "group": "security/tests/test_security_report.py",
+      "state": "passed",
+      "tests": 11,
+      "skipped": 0,
+      "passed": 11,
+      "seconds": 0.142
+    },
+    {
+      "group": "security/tests/test_security_runner.py",
+      "state": "passed",
+      "tests": 11,
+      "skipped": 0,
+      "passed": 11,
+      "seconds": 0.111
+    },
+    {
+      "group": "security/tests/test_security_semgrep_partial.py",
+      "state": "passed",
+      "tests": 10,
+      "skipped": 0,
+      "passed": 10,
+      "seconds": 0.124
+    },
+    {
+      "group": "security/tests/test_semgrep_lock.py",
+      "state": "passed",
+      "tests": 8,
+      "skipped": 0,
+      "passed": 8,
+      "seconds": 0.093
+    },
+    {
+      "group": "security/tests/test_semgrep_managed_resolution.py",
+      "state": "passed",
+      "tests": 21,
+      "skipped": 0,
+      "passed": 21,
+      "seconds": 0.126
+    },
+    {
+      "group": "security/tests/test_semgrep_remediation.py",
+      "state": "passed",
+      "tests": 15,
+      "skipped": 0,
+      "passed": 15,
+      "seconds": 0.138
+    },
+    {
+      "group": "security/tests/test_sentinel_launcher.py",
+      "state": "passed",
+      "tests": 6,
+      "skipped": 0,
+      "passed": 6,
+      "seconds": 0.382
+    },
+    {
+      "group": "security/tests/test_sentinel_offline_lifecycle.py",
+      "state": "passed",
+      "tests": 1,
+      "skipped": 0,
+      "passed": 1,
+      "seconds": 6.001
+    },
+    {
+      "group": "security/tests/test_standalone_scope.py",
+      "state": "passed",
+      "tests": 6,
+      "skipped": 0,
+      "passed": 6,
+      "seconds": 0.111
+    },
+    {
+      "group": "sentinel/tests/test_internal_lifecycle.py",
+      "state": "passed",
+      "tests": 8,
+      "skipped": 0,
+      "passed": 8,
+      "seconds": 13.282
+    },
+    {
+      "group": "sentinel/tests/test_package_integrity.py",
+      "state": "passed",
+      "tests": 2,
+      "skipped": 0,
+      "passed": 2,
+      "seconds": 0.1
+    },
+    {
+      "group": "sentinel/tests/test_progress.py",
+      "state": "passed",
+      "tests": 3,
+      "skipped": 0,
+      "passed": 3,
+      "seconds": 0.046
+    },
+    {
+      "group": "sentinel/tests/test_release_updates.py",
+      "state": "passed",
+      "tests": 12,
+      "skipped": 0,
+      "passed": 12,
+      "seconds": 0.152
+    },
+    {
+      "group": "sentinel/tests/test_scan_profiles.py",
+      "state": "passed",
+      "tests": 2,
+      "skipped": 0,
+      "passed": 2,
+      "seconds": 0.094
+    },
+    {
+      "group": "sentinel/tests/test_semgrep_partial.py",
+      "state": "passed",
+      "tests": 4,
+      "skipped": 0,
+      "passed": 4,
+      "seconds": 0.107
+    },
+    {
+      "group": "sentinel/tests/test_sentinel.py",
+      "state": "passed",
+      "tests": 43,
+      "skipped": 0,
+      "passed": 43,
+      "seconds": 0.218
+    },
+    {
+      "group": "sentinel/tests/test_standalone_paths.py",
+      "state": "passed",
+      "tests": 16,
+      "skipped": 0,
+      "passed": 16,
+      "seconds": 0.292
+    },
+    {
+      "group": "security/tests/test_functional_parity.py",
+      "state": "passed",
+      "tests": 12,
+      "skipped": 0,
+      "passed": 12,
+      "seconds": 1.687
+    },
+    {
+      "group": "security/tests/test_source_coverage.py",
+      "state": "passed",
+      "tests": 25,
+      "skipped": 0,
+      "passed": 25,
+      "seconds": 0.144
+    },
+    {
+      "group": "security/tests/test_rule_compatibility.py",
+      "state": "passed",
+      "tests": 24,
+      "skipped": 0,
+      "passed": 24,
+      "seconds": 0.243
+    },
+    {
+      "group": "security/tests/test_detection_benchmark.py",
+      "state": "passed",
+      "tests": 22,
+      "skipped": 0,
+      "passed": 22,
+      "seconds": 0.344
+    },
+    {
+      "group": "security/tests/test_kp_candidate.py",
+      "state": "passed",
+      "tests": 14,
+      "skipped": 0,
+      "passed": 14,
+      "seconds": 0.21
+    },
+    {
+      "group": "security/tests/test_kp_performance.py",
+      "state": "passed",
+      "tests": 13,
+      "skipped": 0,
+      "passed": 13,
+      "seconds": 0.331
+    },
+    {
+      "group": "security/tests/test_kp_comparative_performance.py",
+      "state": "passed",
+      "tests": 15,
+      "skipped": 0,
+      "passed": 15,
+      "seconds": 0.349
+    },
+    {
+      "group": "security/tests/test_kp_production.py",
+      "state": "passed",
+      "tests": 9,
+      "skipped": 0,
+      "passed": 9,
+      "seconds": 0.27
+    },
+    {
+      "group": "sentinel/tests/test_platform_support.py",
+      "state": "passed",
+      "tests": 5,
+      "skipped": 0,
+      "passed": 5,
+      "seconds": 0.331
+    },
+    {
+      "group": "sentinel/tests/test_assessment.py",
+      "state": "passed",
+      "tests": 19,
+      "skipped": 0,
+      "passed": 19,
+      "seconds": 0.163
+    }
+  ]
+}
