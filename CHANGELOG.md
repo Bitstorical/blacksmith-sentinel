@@ -1,5 +1,38 @@
 # Changelog
 
+## SENT-UX.1.1 — 2026-12-13 (interactive screen lifecycle)
+
+- Clear the visible screen and home the cursor on interactive view transitions and exit; preserve scrollback and skip clearing for redirected, CI and dumb terminals. Keep result output visible until acknowledgement; retain existing scanner and headless contracts.
+- Five additional offline regression tests (41 console/CLI tests passed); expected consolidated inventory 484 tests across 39 groups. Linux pseudo-terminal launch and navigation smoke passed twice. No version bump or new dependency.
+
+## SENT-UX.1 — 2026-12-13 (final terminal polish)
+
+- Correct the display wordmark to BLACK< SMITH Labs; add orange brand accent, ASCII frames and dotted groups. Group the main menu into nine actions. Consistent 0 back/cancel; D selects default profile.
+- Expose existing scanner lifecycle, rule validation, report, scope and diagnostic services. Upstream version checks now explicit; no probes, downloads or scans on entry. Bounded retained assessment overview is labelled as historical evidence, not clearance.
+- Ten additional offline UX tests; expected consolidated inventory 479 tests / 39 groups. 67/67 selected tests in six groups and four targeted existing tests passed. Linux TTY smoke passed. Local reconstructed path-isolation group fails identically before/after; final owner regression required. No rule, scanner, approval or CLI exit changes.
+
+
+## SENT-REL.1 — 2026-12-13 (release closure preparation)
+
+- Polish public-facing README, retain historical engineering guide, add CI/CT integration and draft release notes/DoD.
+- Fail closed with exit 2 if scan report generation fails, times out or is cancelled, even when raw scanner exit is 0/1. Preserve raw scanner outcome and reporting history. No scanner rules or coverage gates changed.
+- Two new CLI regressions; 38/38 focused tests passed in four groups. Final consolidated 469-test inventory and native CI acceptance pending. No executable version bump or publication.
+
+
+## SENT-INT.5A — 2026-12-12
+
+- Add an operator-only original/expanded/additions-only differential Semgrep diagnostic using the existing scope and verified runtime, plus synthetic TypeScript and TSX parser controls.
+- Add rule-level review summaries and native rule/advisory identities to consolidated reports; retain finding IDs and existing classifications.
+- Operator-reported INT.5 native rule validation: 39/39 positive, 31/31 negative, 29/29 rule/language pairs; native scope fixtures 4/4. Earlier and expanded assessment evidence retains prior security identities and records seven quality findings and two new partial-parsing warnings.
+- Eight additional offline regression tests; 429 distinct tests passed across 37 groups in separate isolated invocations. Native compatibility checks remain pending; no warnings suppressed and no rules, approval manifests or scanner versions changed.
+
+## SENT-INT.5 — 2026-12-12
+
+- Expand the existing local Semgrep pack from 13 to 21 rules: four security reviews and four code-quality reviews added. Preserve prior IDs, patterns, severity and other scanners.
+- Classify code-quality results separately in JSON/Markdown and catalog inspection; retain stable finding identity and quality classification after manual confirmation. Include quality identities in assessment comparison.
+- Extend the existing native fixtures to 39 positive and 31 negative assertions across 29 rule/language pairs; bind the updated catalog to the config digest.
+- Offline regression: 421 distinct tests passed across 36 groups in separate invocations. Native rule validation blocked by unavailable approved runtime; target-host acceptance and provenance review remain pending.
+
 ## SENT-STD.3.8A — 2026-12-12
 
 - Correct synthetic batching budgets using actual redirected argument byte costs, including long temporary and configuration paths. Retain the real execution planner and assert one target per batch.
@@ -118,3 +151,40 @@ Exact Semgrep version-line parsing, managed executable discovery, verified insta
 - Add local opt-in identity lookup with inventory and manifest digest validation.
 - Explicitly select Zizmor offline mode and controlled INFO logging; recognize the pinned default-offline notice and reject unattributed completion events.
 - Extend native fixtures and six regression cases; 416 distinct tests passed across individually completed 36 groups. Full single invocation and native acceptance remain pending. No scanner version, rule, approval, lock or licensing changes.
+
+
+## SENT-INT.5A.1 — 2026-12-12
+
+- Correct shipped catalog resolution for external-project reporting without changing native finding IDs.
+- Extend diagnostic comparison with all 15 frontend rule subsets, bounded native execution budget, minimal warning associations and finding multiset comparisons.
+- Add a generic isolation fixture and six regression cases. 435 distinct offline tests passed in separately completed groups/class sets; native isolation blocked at runtime verification. Production rules, catalog, scanner approval and licensing unchanged. Parser root cause and native correction remain pending.
+
+## SENT-INT.5A.2 — Empty-catch compatibility qualification (2026-12-12)
+
+- Add an explicit bounded `--empty-catch` comparison mode to the existing differential utility, including pinned native optimization controls and a non-production structural candidate.
+- Add JS, TS and TSX controls for named, optional, typed and destructured bindings, nested/async handlers, comments, string literals, nonempty handlers and promise catch calls.
+- Add five offline compatibility tests, retaining prior scope, normalization, finding identity and configuration integrity checks.
+- Preserve production rule configuration, catalog, scanner approvals, runtime and all historical reports. No parser correction is claimed before native reproduction/qualification; no automatic rule promotion.
+
+## SENT-INT.5A.3 — 2026-12-12
+
+- Add generic paired TS/TSX parser fixtures and independent TypeScript compilation evidence.
+- Add bounded `--parser-probe` diagnostic to existing rule compatibility command; record before/after detection continuity and per-target native states, normal/unoptimized parity and language-only observations.
+- Add five offline compatibility regressions. 156/156 focused tests passed across eight groups; native qualification blocked on development host. Preserve all 21 production rules and catalog. The rejected INT.5A.2 candidate remains inactive. No release-gate change.
+
+### SENT-STD.3.10 — detection effectiveness benchmark (2026-12-13)
+
+- Added separate fixed-digest 136-case scenario corpus and operator-only native benchmark runner with per-rule/language/scenario results, confusion matrices, unmeasured cases and timing/child CPU evidence.
+- Reused production scanner adapters, existing scope/approval/coverage validation and private fixture isolation. Added 16 offline regression tests and documented label/measurement limitations. Native qualification and approved thresholds pending; no production rule, runtime, release-gate or licensing changes.
+
+### SENT-STD.3.10A — benchmark test portability (2026-12-13)
+
+Canonicalize fresh test-owned temporary roots before strict evidence reads, including changed-corpus and inventory-digest fixtures. Add a portable directory-alias regression that preserves rejection of symlink evidence leaves and descendant directories. No production scanner, benchmark scoring, corpus, evidence reader or release-gate changes. Expected consolidated inventory: 462 tests / 38 groups.
+
+## SENT-STD.3.10B — Cross-platform qualification foundation
+
+- Explicit fail-closed host capability checks at CLI, regression, benchmark and compatibility entry points.
+- Linux/macOS offline CI matrix and native Windows boundary check; no native Windows scanning claim.
+- LF checkout attributes for byte-exact fixtures/configuration and POSIX launchers.
+- Documented interim WSL2 route and mandatory native Windows/platform scanner acceptance in the release roadmap.
+- Five new platform tests. Existing scanner algorithms, locks, approvals and corpus unchanged.

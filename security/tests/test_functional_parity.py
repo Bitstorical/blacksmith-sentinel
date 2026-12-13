@@ -51,6 +51,14 @@ class AssessmentComparisonTests(unittest.TestCase):
         row = compare(before, after)['scanners'][0]
         self.assertEqual((row['state'], row['added_ids'], row['removed_ids']), ('different', 1, 1))
 
+    def test_quality_identity_changes_are_not_ignored(self):
+        before = evidence(); after = copy.deepcopy(before)
+        for status, summary in (before, after):
+            summary['findings'][0]['kind'] = 'code_quality_issue'
+        after[1]['findings'][0]['finding_id'] = 'different-quality-id'
+        result = compare(before, after)['scanners'][0]
+        self.assertEqual((result['state'], result['added_ids'], result['removed_ids']), ('different', 1, 1))
+
     def test_changed_fingerprints_and_versions_are_inconclusive(self):
         before = evidence(); after = copy.deepcopy(before)
         after[0]['tools'][0]['input_fingerprint'] = 'b'*64

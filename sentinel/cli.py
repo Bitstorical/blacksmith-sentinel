@@ -1,5 +1,5 @@
 """File purpose: Direct headless CLI matching Blacksmith Sentinel console operations.
-Version/date: SENT-STD.3.9A / 2026-12-12
+Version/date: SENT-REL.1 / 2026-12-13
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -332,8 +332,10 @@ def run_scan(paths: Paths, target: str, *, yes: bool, no_interactive: bool, prof
         return 2
     result = SecurityService(paths).scan(target, profile=profile)
     print(f"Security check: {status(result.state)} (exit {result.outcome.exit_code}; {result.outcome.elapsed:.1f}s)")
-    print(f"Report generation: {status('completed' if result.report_outcome.exit_code == 0 else 'failed')}")
-    if result.report_outcome.exit_code == 0:
+    report_ok = (result.report_outcome.exit_code == 0 and
+                 not result.report_outcome.cancelled and not result.report_outcome.timed_out)
+    print(f"Report generation: {status('completed' if report_ok else 'failed')}")
+    if report_ok:
         print(f"Report: {result.report_path}")
         summary = SecurityService(paths).summary(profile=profile)
         if summary:
@@ -381,7 +383,13 @@ def run_scan(paths: Paths, target: str, *, yes: bool, no_interactive: bool, prof
         print("Reference evidence only; exit 2 preserves unverified application coverage. Review reference results.")
     elif result.outcome.exit_code not in {0, 1}:
         print("Review the project run-status.json and scanner management diagnostics.")
-    # Preserve SEC-3.1 semantics: 1=findings, 2=error (independent of successful reporting).
+    # A scan and its report are both required for a successful CLI invocation.
+    # Keep raw scanner outcome in history; never mask incomplete evidence as CI success.
+    if not report_ok:
+        print("Assessment incomplete: report generation failed; do not use a retained report as evidence of this invocation.", file=sys.stderr)
+        return 2
+    if result.outcome.cancelled or result.outcome.timed_out:
+        return 2
     return result.outcome.exit_code if result.outcome.exit_code in (0, 1) else 2
 
 
@@ -638,10 +646,12 @@ def show_rules(paths: Paths, *, as_json: bool = False) -> int:
     for scanner in ("semgrep", "gitleaks"):
         entry = data[scanner]
         print(f"{label(scanner)}: {entry['local_rule_count']} configured local rules")
+        if scanner == "semgrep":
+            print(f"  Security review: {entry['security_review_rule_count']} | Code quality: {entry['general_quality_rule_count']}")
         for rule in entry["rules"]:
             print(f"  {rule['id']} — {rule['message']}")
             if scanner == "semgrep":
-                print(f"    {', '.join(rule['languages'])} | {rule['severity']} | {rule['limitations']}")
+                print(f"    {', '.join(rule['languages'])} | {rule['severity']} | {rule['classification']} | {rule['limitations']}")
         print(f"  Config SHA-256: {entry['sha256']}")
     print("Gitleaks upstream defaults configured: " + str(data["gitleaks"]["upstream_defaults"]))
     print("Native rule validation: " + data["native_validation"] + " — " + validation["reason"])

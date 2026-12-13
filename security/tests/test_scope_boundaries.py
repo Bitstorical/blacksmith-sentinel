@@ -259,7 +259,7 @@ class ValidationStatusTests(unittest.TestCase):
                   'scope':'bundled_semgrep_fixtures_only','finished_at':'2026-12-12T00:00:00+00:00',
                   'scanner_version':'1.189.0','approved_lock_sha256':'a'*64,'native_exit_code':0,
                   'manifest_sha256':digest(self.paths.manifest.read_bytes()),'config_sha256':digest(data['sentinel.yml']),
-                  'fixture_sha256':{f:digest(data[f]) for f in FIXTURES},'expected_rule_count':13}
+                  'fixture_sha256':{f:digest(data[f]) for f in FIXTURES},'expected_rule_count':catalog['semgrep']['local_rule_count']}
         self.runner=Mock(); self.runner.verified_tool.return_value={'version':'1.189.0','artifact_sha256':'a'*64}
         self.runner._verified_semgrep_install.return_value=True
 

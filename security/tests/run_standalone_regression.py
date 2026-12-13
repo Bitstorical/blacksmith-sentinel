@@ -59,6 +59,8 @@ GROUPS = (
     'sentinel/tests/test_standalone_paths.py',
     'security/tests/test_functional_parity.py',
     'security/tests/test_source_coverage.py',
+    'security/tests/test_rule_compatibility.py',
+    'security/tests/test_detection_benchmark.py',
 )
 
 

@@ -51,7 +51,7 @@ class ApplicabilityTests(unittest.TestCase):
         self.file('api/nested/main.py'); self.file('requirements.txt')
         rows = self.scope.applicability()
         self.assertEqual([rows[name]['state'] for name in ('semgrep','gitleaks','osv','zizmor')], ['applicable','applicable','applicable','not_applicable'])
-        self.assertEqual(rows['semgrep']['language_rule_counts']['python'], 9)
+        self.assertEqual(rows['semgrep']['language_rule_counts']['python'], 13)
         self.assertEqual(rows['semgrep']['actual_coverage'], 'not_measured')
         self.assertEqual(rows['offline-ai']['state'], 'independent')
         self.assertFalse(rows['offline-ai']['required'])

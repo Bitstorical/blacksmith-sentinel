@@ -1,6 +1,6 @@
 """File purpose: Lightweight terminal-safe colors, tables and confirmations.
-Version/date: v0.1.0 / 2026-11-12
-Company: Blacksmith Labs
+Version/date: SENT-UX.1.2 / 2026-12-13
+Company: BLACK< SMITH Labs
 Owner: Habip.D
 
 How to use this script:
@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import sys
 import textwrap
+import shutil
 
 ORANGE = "\033[38;5;215m"
 GREEN = "\033[38;5;114m"
@@ -76,8 +77,64 @@ def confirm(prompt: str, *, default: bool = False) -> bool:
 
 
 def pause() -> None:
-    if sys.stdin.isatty():
+    if sys.stdin.isatty() and sys.stdout.isatty():
         try:
-            input("\nPress Enter to continue…")
+            input("\nPress Enter to return to the menu...")
         except (EOFError, KeyboardInterrupt):
             print()
+
+
+COMPANY_WORDMARK = "BLACK< SMITH Labs"
+BRAND_ORANGE = "\033[38;5;208m"
+
+def terminal_width() -> int:
+    return max(20, min(100, shutil.get_terminal_size(fallback=(80, 24)).columns))
+
+def clear_screen() -> bool:
+    """Clear only the visible interactive screen, never terminal scrollback.
+
+    The supported hosts (macOS/Linux, including WSL2) use VT-compatible
+    terminals. Plain, redirected and CI output must remain append-only.
+    NO_COLOR affects color, not screen navigation.
+    """
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        return False
+    if os.environ.get("TERM", "").lower() in {"", "dumb", "unknown"}:
+        return False
+    if any(os.environ.get(key, "").strip().lower() not in {"", "0", "false", "no"}
+           for key in ("CI", "GITHUB_ACTIONS")):
+        return False
+    # ED 2 clears the visible display; CUP homes the cursor. Never use ED 3
+    # (scrollback erase), a terminal reset, or an external clear command.
+    sys.stdout.write("\x1b[2J\x1b[H")
+    sys.stdout.flush()
+    return True
+
+
+def console_header(title: str, *, version: str | None = None) -> None:
+    """Begin a new interactive view; leave ordinary CLI headers untouched."""
+    cleared = clear_screen()
+    width = terminal_width()
+    print(("" if cleared else "\n") + color("=" * width, BRAND_ORANGE))
+    # Compute alignment from unstyled text: ANSI color escapes occupy no
+    # terminal columns. Long lines keep their content on narrow terminals.
+    def leading_space(text: str) -> str:
+        return " " * max(0, (width - len(text)) // 2)
+
+    wordmark = COMPANY_WORDMARK.replace("<", color("<", BRAND_ORANGE), 1)
+    product = "SENTINEL" + (f"  v{version}" if version else "")
+    print(leading_space(COMPANY_WORDMARK) + wordmark)
+    print(leading_space(product) + product)
+    print(leading_space(title) + title)
+    print(color("=" * width, BRAND_ORANGE))
+
+def console_group(title: str) -> None:
+    print("\n" + color(title, BRAND_ORANGE) + " " + "." * max(0, terminal_width() - len(title) - 1))
+
+def console_footer(label: str = "Back to main menu") -> None:
+    print("-" * terminal_width())
+    print(f"  0. {label}")
+
+def display_text(value: object) -> str:
+    """Do not let new overview fields inject terminal controls."""
+    return "".join(c if c.isprintable() else "?" for c in str(value))

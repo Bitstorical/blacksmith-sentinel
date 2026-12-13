@@ -59,15 +59,15 @@ class NativeRuleValidationTests(unittest.TestCase):
             return validate_rules(self.paths)
 
     def test_snapshot_exact_assertion_inventory(self):
-        self.assertEqual((len(self.positive), len(self.negative)), (26, 19))
-        self.assertEqual(self.languages, {'python':9,'javascript':4,'typescript':4})
+        self.assertEqual((len(self.positive), len(self.negative)), (39, 31))
+        self.assertEqual(self.languages, {'python':13,'javascript':8,'typescript':8})
 
     def test_valid_results(self):
         result = self.run_mocked()
         self.assertEqual(result['state'], 'passed')
-        self.assertEqual(result['rule_language_pairs_matched'], 17)
-        self.assertEqual(result['unique_rules_matched'], 13)
-        self.assertEqual(result['negative_passed'], 19)
+        self.assertEqual(result['rule_language_pairs_matched'], 29)
+        self.assertEqual(result['unique_rules_matched'], 21)
+        self.assertEqual(result['negative_passed'], 31)
         saved = json.loads((self.paths.operation_directory/EVIDENCE_NAME).read_text())
         self.assertEqual(saved['state'], 'passed')
         self.assertEqual(saved['project_coverage'], 'not_measured')
@@ -78,7 +78,7 @@ class NativeRuleValidationTests(unittest.TestCase):
         raw = self.raw(); raw['results'] = []
         result = evaluate(raw, self.root, self.positive, self.negative, VERSION)
         self.assertEqual(result['state'], 'failed')
-        self.assertEqual(len(result['missed']), 26)
+        self.assertEqual(len(result['missed']), 39)
 
     def test_one_missing_hit_not_pass(self):
         raw = self.raw(); raw['results'].pop()

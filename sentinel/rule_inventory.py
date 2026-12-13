@@ -1,5 +1,5 @@
 """File purpose: Offline inspection of the shipped local rule inventory.
-Version/date: SENT-STD.3.3 / 2026-12-12
+Version/date: SENT-INT.5 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -20,6 +20,21 @@ class RuleInventoryError(ValueError):
 
 CONFIGS = {'semgrep': 'semgrep/sentinel.yml', 'gitleaks': 'gitleaks/gitleaks.toml'}
 MAX_BYTES = 1024 * 1024
+# Stable shipped rule identities; never infer quality from native severity or metadata.
+QUALITY_RULE_IDS = frozenset({
+    'sentinel.python-quality-swallowed-exception',
+    'sentinel.python-quality-mutable-default',
+    'sentinel.frontend-quality-debugger',
+    'sentinel.frontend-quality-empty-catch',
+})
+
+
+def is_quality_rule(rule_id: object) -> bool:
+    # Semgrep can prefix configured rule IDs with the local config path.
+    # Preserve the full native ID for existing finding identity stability.
+    return isinstance(rule_id, str) and any(
+        rule_id == rule or rule_id.endswith('.' + rule) for rule in QUALITY_RULE_IDS
+    )
 
 
 def _read(path: Path) -> bytes:
@@ -51,9 +66,17 @@ def inspect_rules(installation: Path) -> dict:
             if any(not isinstance(x, str) or not x.startswith('sentinel.') and not x.startswith('sentinel-') for x in ids) or len(ids) != len(set(ids)):
                 raise RuleInventoryError('Invalid or duplicate local rule IDs')
             entry['local_rule_count'] = len(rules)
+        for rule in catalog['semgrep']['rules']:
+            if rule['classification'] not in {'security_related_review', 'general_code_quality'}:
+                raise RuleInventoryError('Unknown rule classification')
+            if (rule['classification'] == 'general_code_quality') != (rule['id'] in QUALITY_RULE_IDS):
+                raise RuleInventoryError('Rule classification differs from shipped contract')
+            if not all(isinstance(rule.get(k), str) and rule[k] for k in ('origin', 'provenance_status', 'limitations')):
+                raise RuleInventoryError('Missing rule provenance or limitations')
         counts = Counter(language for rule in catalog['semgrep']['rules'] for language in rule['languages'])
         catalog['semgrep']['language_rule_counts'] = dict(sorted(counts.items()))
         catalog['semgrep']['general_quality_rule_count'] = sum(rule['classification'] == 'general_code_quality' for rule in catalog['semgrep']['rules'])
+        catalog['semgrep']['security_review_rule_count'] = len(catalog['semgrep']['rules']) - catalog['semgrep']['general_quality_rule_count']
         catalog['state'] = 'configuration_matched'
         catalog['execution_coverage'] = 'not_measured'
         return catalog

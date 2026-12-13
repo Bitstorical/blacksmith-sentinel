@@ -1,0 +1,773 @@
+{
+  "schema": "sentinel-rule-compatibility-v1",
+  "scope": "explicit_private_source_snapshot",
+  "scanner_version": "1.189.0",
+  "approval_sha256": "c742181583861eb899ccaaf821e22ca5490a848931114ce716f861f0e7b63e58",
+  "inputs": [
+    {
+      "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+      "sha256": "186af9611ce18856cdbcb09c060b26491f21e06bf3afb5067d4765f163e0630c"
+    },
+    {
+      "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+      "sha256": "13ac86ba1993cccf6e9f9573557cdc028154853ddb098943f251f69fa5718a0c"
+    }
+  ],
+  "variants": [
+    {
+      "variant": "original",
+      "config_sha256": "18a00ea4c633809eb66a51c2df859b756da80987e0444a16e4c96ba09e54b690",
+      "seconds": 1.119,
+      "optimization_mode": "default",
+      "selected": 2,
+      "nonpartial_targets": 2,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 2,
+        "partial": 0,
+        "unknown": 0
+      },
+      "matches": [],
+      "warnings": [],
+      "target_states": [
+        {
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "state": "native_target_reported"
+        }
+      ],
+      "findings_per_rule": {}
+    },
+    {
+      "variant": "expanded",
+      "config_sha256": "4b228e7180db2f52b978eec63bea10c99ca380f3a118f8048784f01b0328b291",
+      "seconds": 1.068,
+      "optimization_mode": "default",
+      "selected": 2,
+      "nonpartial_targets": 0,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 0,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "lines": [
+            136
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "lines": [
+            108
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "state": "partial"
+        }
+      ],
+      "findings_per_rule": {}
+    },
+    {
+      "variant": "additions",
+      "config_sha256": "bfa1f96d8a14ff70db69b536de4c5fcc41b66a2e5f9b8b65e755aa16d8390259",
+      "seconds": 1.068,
+      "optimization_mode": "default",
+      "selected": 2,
+      "nonpartial_targets": 0,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 0,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "lines": [
+            136
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "lines": [
+            108
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "state": "partial"
+        }
+      ],
+      "findings_per_rule": {}
+    },
+    {
+      "variant": "original_unoptimized",
+      "config_sha256": "18a00ea4c633809eb66a51c2df859b756da80987e0444a16e4c96ba09e54b690",
+      "seconds": 1.067,
+      "optimization_mode": "none",
+      "selected": 2,
+      "nonpartial_targets": 2,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 2,
+        "partial": 0,
+        "unknown": 0
+      },
+      "matches": [],
+      "warnings": [],
+      "target_states": [
+        {
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "state": "native_target_reported"
+        }
+      ],
+      "findings_per_rule": {}
+    },
+    {
+      "variant": "expanded_unoptimized",
+      "config_sha256": "4b228e7180db2f52b978eec63bea10c99ca380f3a118f8048784f01b0328b291",
+      "seconds": 1.12,
+      "optimization_mode": "none",
+      "selected": 2,
+      "nonpartial_targets": 0,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 0,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "lines": [
+            136
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "lines": [
+            108
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "state": "partial"
+        }
+      ],
+      "findings_per_rule": {}
+    },
+    {
+      "variant": "catch_current",
+      "config_sha256": "8e46ed373ce5d7860dea780ede2d1b4d4c86764ac47f7fa7a3dc1988ae209977",
+      "seconds": 1.068,
+      "optimization_mode": "default",
+      "selected": 2,
+      "nonpartial_targets": 0,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 0,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "lines": [
+            136
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "lines": [
+            108
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "state": "partial"
+        }
+      ],
+      "findings_per_rule": {}
+    },
+    {
+      "variant": "catch_current_unoptimized",
+      "config_sha256": "8e46ed373ce5d7860dea780ede2d1b4d4c86764ac47f7fa7a3dc1988ae209977",
+      "seconds": 1.229,
+      "optimization_mode": "none",
+      "selected": 2,
+      "nonpartial_targets": 0,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 0,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "lines": [
+            136
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "lines": [
+            108
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "state": "partial"
+        }
+      ],
+      "findings_per_rule": {}
+    },
+    {
+      "variant": "catch_ts_only",
+      "config_sha256": "331a65546333cdc584947bcd32e5c2f41106b8a4a91dcc7971e380bd14f44629",
+      "seconds": 1.066,
+      "optimization_mode": "default",
+      "selected": 2,
+      "nonpartial_targets": 0,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 0,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "lines": [
+            136
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "lines": [
+            108
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "state": "partial"
+        }
+      ],
+      "findings_per_rule": {}
+    },
+    {
+      "variant": "catch_js_only",
+      "config_sha256": "b351e909221fe6bdab0abfa52ba1a05d9ed18cb56dac423a59d8e75398c179a7",
+      "seconds": 1.063,
+      "optimization_mode": "default",
+      "selected": 2,
+      "nonpartial_targets": 0,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 0,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "lines": [
+            136
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "lines": [
+            108
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+          "state": "partial"
+        }
+      ],
+      "findings_per_rule": {}
+    }
+  ],
+  "state": "review_required",
+  "warning_comparison": "expanded_pack_associated_warning",
+  "original_matches_removed": [],
+  "original_matches_added": [],
+  "expanded_only_new_matches": [],
+  "additions_only_matches": [],
+  "full_actual_analysis": "not_established",
+  "parser_probe": {
+    "state": "review_required",
+    "production_changed": false,
+    "promotion_authorized": false,
+    "fixture_expected_expanded": null,
+    "fixture_matched_expanded": null,
+    "fixture_unexpected_expanded": null,
+    "core_detection_parity": true,
+    "core_nonpartial_and_controls_passed": false,
+    "pairs": [],
+    "targets": [
+      {
+        "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+        "variants": [
+          {
+            "variant": "original",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "expanded",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+                "lines": [
+                  136
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "additions",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+                "lines": [
+                  136
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "original_unoptimized",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "expanded_unoptimized",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+                "lines": [
+                  136
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_current",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+                "lines": [
+                  136
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_current_unoptimized",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+                "lines": [
+                  136
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_ts_only",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+                "lines": [
+                  136
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_js_only",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/communications/pages/CommunicationsPage.tsx",
+                "lines": [
+                  136
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          }
+        ]
+      },
+      {
+        "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+        "variants": [
+          {
+            "variant": "original",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "expanded",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+                "lines": [
+                  108
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "additions",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+                "lines": [
+                  108
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "original_unoptimized",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "expanded_unoptimized",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+                "lines": [
+                  108
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_current",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+                "lines": [
+                  108
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_current_unoptimized",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+                "lines": [
+                  108
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_ts_only",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+                "lines": [
+                  108
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_js_only",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "frontend/src/features/forge-career-fit/forgeCareerFitApi.ts",
+                "lines": [
+                  108
+                ]
+              }
+            ],
+            "matches": [],
+            "expected": null,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          }
+        ]
+      }
+    ],
+    "note": "Language-only variants are diagnostic and may have different native eligibility. No warning absence or parser continuity result establishes full analysis or authorizes a runtime/rule change."
+  },
+  "note": "Focused isolated comparison; project ignore configuration not copied. Match identity is rule/path/line with multiplicity. Not full-project parity, root cause proof or security clearance."
+}

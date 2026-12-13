@@ -238,7 +238,7 @@ class InternalManagementTests(LifecycleFixture):
         record = VersionRecord('semgrep', '1.0.0', '1.0.0', '1.1.0', ready=True, integrity='verified', update='review required', pin_verified=True)
         with patch('sentinel.services.versions.VersionService.local', return_value=[record]), \
              patch('sentinel.services.versions.VersionService.latest', return_value=[record]), \
-             patch('sentinel.console.choice', side_effect=['1', '9']), \
+             patch('sentinel.console.choice', side_effect=['2', '1', '0']), \
              patch('sentinel.console.pause'), \
              patch('sentinel.services.simple_updates.update_selected', return_value=SimpleNamespace(state='installed', detail='verified')) as update, \
              contextlib.redirect_stdout(io.StringIO()) as out:
@@ -249,7 +249,7 @@ class InternalManagementTests(LifecycleFixture):
     def test_menu_verify_and_repair_are_internal(self):
         with patch('sentinel.services.versions.VersionService.local', return_value=[]), \
              patch('sentinel.services.versions.VersionService.latest', return_value=[]), \
-             patch('sentinel.console.choice', side_effect=['5', '6', '2', '7', '9']), \
+             patch('sentinel.console.choice', side_effect=['3', '4', '2', '5', '0']), \
              patch('sentinel.console.pause'), patch('sentinel.cli.verify_scanners') as verify, \
              patch('sentinel.cli.scanner_diagnostics') as diag, \
              patch('sentinel.services.updates.UpdateService.install', return_value=SimpleNamespace(state='installed', message='verified')) as repair, \

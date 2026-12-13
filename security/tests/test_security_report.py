@@ -78,6 +78,38 @@ class SecurityReportTests(unittest.TestCase):
         self.assertEqual(rows[0]["severity"], "medium")
         self.assertEqual(rows[0]["finding_id"], report.parse_semgrep({"results": [{"check_id": "rule", "path": "backend/app/a.py", "start": {"line": 1}, "extra": {"severity": "WARNING", "message": "review"}}]})[0]["finding_id"])
 
+    def test_quality_is_separate_and_not_inferred_from_severity_or_metadata(self):
+        rules = ['sentinel.python-quality-mutable-default',
+                 'security.configs.semgrep.sentinel.frontend-quality-debugger',
+                 'sentinel.python-shell-command', 'unknown.rule']
+        rows = [{'check_id': r, 'path': 'sample.py', 'start': {'line': i+1},
+                 'extra': {'severity': 'INFO', 'message': 'review', 'metadata': {'classification': 'general_code_quality'}}}
+                for i, r in enumerate(rules)]
+        findings = report.parse_semgrep({'results': rows})
+        self.assertEqual([r['kind'] for r in findings], ['code_quality_issue']*2 + ['potential_weakness']*2)
+        self.assertEqual(findings[2]['finding_id'], report._finding('semgrep', rules[2], 'INFO', 'medium', 'sample.py', 'sample.py:3', 'review', 'old impact', 'old remediation')['finding_id'])
+        self.assertEqual(report.finding_context(findings[0], Path('/synthetic')), 'application_source')
+
+    def test_quality_summary_and_confirmed_review_do_not_inflate_security_counts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root/'semgrep').mkdir()
+            rows = {'results': [
+                {'check_id': 'sentinel.python-quality-mutable-default', 'path': 'a.py', 'start': {'line': 1}, 'extra': {'severity': 'INFO', 'message': 'review'}},
+                {'check_id': 'sentinel.python-shell-command', 'path': 'a.py', 'start': {'line': 2}, 'extra': {'severity': 'WARNING', 'message': 'review'}},
+            ]}
+            (root/'semgrep/results.json').write_text(json.dumps(rows))
+            exceptions = root/'exceptions.json'; exceptions.write_text('{"schema":"SEC-3.0-exceptions-v1","exceptions":[]}')
+            statuses = root/'statuses.json'
+            fid = report.parse_semgrep(rows)[0]['finding_id']
+            statuses.write_text(json.dumps({'schema':'SEC-3.0-finding-status-v1','statuses':[{'finding_id':fid,'status':'Confirmed','owner':'reviewer','rationale':'quality review','updated_at':'2026-12-12'}]}))
+            result = report.generate_report(root, exceptions, status_path=statuses)
+            self.assertEqual(result['finding_counts']['code_quality_issue'], 1)
+            self.assertEqual(result['finding_counts']['potential_weakness'], 1)
+            self.assertEqual(result['finding_counts']['confirmed_vulnerability'], 0)
+            self.assertIn('Code-quality issues: **1**', (root/'security-summary.md').read_text())
+            self.assertTrue(any(r['kind']=='code_quality_issue' and r['status']=='Confirmed' for r in result['findings']))
+
     def test_missing_or_malformed_reports_never_produce_complete_coverage(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

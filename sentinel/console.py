@@ -1,6 +1,6 @@
 """File purpose: Numbered Blacksmith Sentinel terminal menus and submenus.
-Version/date: SENT-STD.3.6 / 2026-12-12
-Company: Blacksmith Labs
+Version/date: SENT-UX.1.1 / 2026-12-13
+Company: BLACK< SMITH Labs
 Owner: Habip.D
 
 How to use this script:
@@ -14,8 +14,8 @@ from sentinel import NAMES, SCANNERS, SINGLE_CHECKS
 from sentinel.config import Paths
 from sentinel.scanners import REGISTRY, label, numbered
 from sentinel.targets import load_profiles
-from sentinel.formatting import confirm, header, pause, section
-from sentinel.services.engine import SecurityService
+from sentinel.formatting import (confirm, pause, console_header, console_group,
+                                 console_footer, display_text, clear_screen, COMPANY_WORDMARK)
 
 
 def choice(prompt: str, allowed: set[str]) -> str:
@@ -31,12 +31,17 @@ def choice(prompt: str, allowed: set[str]) -> str:
 
 
 def _show_scanner_selection() -> None:
-    header("BLACKSMITH SENTINEL — SELECT ONE SCANNER")
-    for number, key in numbered(SINGLE_CHECKS, reserved=(9,)).items():
-        purpose = REGISTRY[key].purpose if key in REGISTRY else "Explicit comprehensive Git history scan"
-        print(f"  {number}. {label(key)} — {purpose}")
-    print("  9. Back")
-    print("  0. Exit Sentinel")
+    console_header("INDIVIDUAL ASSESSMENT")
+    console_group("PRIMARY SCANNERS")
+    for number, key in numbered(SINGLE_CHECKS).items():
+        if key not in REGISTRY:
+            continue
+        print(f"  {number}. {label(key)} - {REGISTRY[key].purpose}")
+    console_group("EXTENDED ASSESSMENT")
+    for number, key in numbered(SINGLE_CHECKS).items():
+        if key not in REGISTRY:
+            print(f"  {number}. {label(key)} - Entire repository history")
+    console_footer()
 
 
 def _scan_detail(paths: Paths, target: str, *, profile: str | None = None) -> None:
@@ -44,8 +49,9 @@ def _scan_detail(paths: Paths, target: str, *, profile: str | None = None) -> No
     if not _scope_ready(paths):
         pause()
         return
-    header(f"BLACKSMITH SENTINEL — {target.upper()}")
+    console_header(f"{target.upper()} ASSESSMENT")
     print(f"Selected operation: {NAMES[target]}")
+    print(f"Scan directory: {display_text(paths.target_display)}")
     print(f"Selected scan scope: {profile or ('project-default' if paths.standalone else 'legacy-default')}")
     if target == "quick":
         print("Scope: " + ", ".join(label(key) for key in SCANNERS) + ". No Git history or LLM calls; dependency advisory lookups may use the network.")
@@ -54,13 +60,19 @@ def _scan_detail(paths: Paths, target: str, *, profile: str | None = None) -> No
         print("The full static assessment can take considerably longer.")
     else:
         print("Exactly one selected scanner will execute." if target != "ai" else "Synthetic reference controls only; no model, provider or target application execution.")
+    if target in {"quick", "full", "osv"}:
+        print("OSV may transmit dependency package/version metadata; reports remain local.")
     print("A report will be attempted after success, findings, scanner error or cancellation.")
     if not confirm("Start this operation?"):
         print("Operation cancelled before execution.")
         return
     from sentinel.cli import run_scan
     result = run_scan(paths, target, yes=True, no_interactive=False, profile=profile if target != "ai" else None)
-    if result == 1:
+    console_group("ASSESSMENT RESULT")
+    print(f"  Operation: {NAMES[target]} | Exit: {result}")
+    if result == 0:
+        print("Completed without reported findings or blocking coverage gaps; not a security clearance.")
+    elif result == 1:
         print("Findings require review. This does not automatically mean an exploitable vulnerability.")
     elif result == 2:
         print("Application coverage not established; review reference results or execution diagnostics." if target == "ai" else "Assessment incomplete or operation failed. Review the diagnostic report.")
@@ -68,14 +80,12 @@ def _scan_detail(paths: Paths, target: str, *, profile: str | None = None) -> No
 
 
 def _scanner_menu(paths: Paths, *, profile: str | None = None) -> bool:
-    options = numbered(SINGLE_CHECKS, reserved=(9,))
+    options = numbered(SINGLE_CHECKS)
     while True:
         _show_scanner_selection()
-        selected = choice("Select exactly one scanner", set(options) | {"0", "9"})
-        if selected == "9":
-            return False
+        selected = choice("Select exactly one scanner", set(options) | {"0"})
         if selected == "0":
-            return True
+            return False
         if profile is None:
             _scan_detail(paths, options[selected])
         else:
@@ -83,69 +93,66 @@ def _scanner_menu(paths: Paths, *, profile: str | None = None) -> bool:
 
 
 def _updates_menu(paths: Paths) -> bool:
-    """One selection authorizes the chosen lifecycle action; all verification is internal."""
+    """Read-only entry; network or mutation only after explicit action."""
     from sentinel.services.versions import VersionService
     from sentinel.services.simple_updates import update_selected, approve_initial_semgrep
     from sentinel.services.release_updates import ReleaseError
     from sentinel.services.locking import OperationBusy
     from sentinel.services.updates import UpdateService
-    from sentinel.formatting import table
-    from sentinel.cli import verify_scanners, scanner_diagnostics
+    from sentinel.cli import verify_scanners, scanner_diagnostics, local_status
 
     def select_scanner(prompt):
-        options = numbered(SCANNERS, reserved=(9,))
-        table(["#", "Scanner"], [[number, label(key)] for number, key in options.items()])
-        selected = choice(prompt, set(options) | {"9", "0"})
-        return options.get(selected)
+        console_header("SELECT SCANNER")
+        options = numbered(SCANNERS)
+        for number, key in options.items():
+            print(f"  {number}. {label(key)}")
+        print("  0. Cancel")
+        return options.get(choice(prompt, set(options) | {"0"}))
 
     while True:
-        header("BLACKSMITH SENTINEL — SCANNER MANAGEMENT")
-        print("Select a scanner to verify and install its available official update.")
-        print("Selection authorizes verification, downloads and installation of that scanner only.")
-        print("No hashes to enter. Failed integrity checks always block activation.")
-        print("For an unready scanner, selection installs/repairs the pinned version first.")
-        try:
-            service = VersionService(paths)
-            rows = service.latest(service.local())
-        except (OSError, ValueError, RuntimeError) as exc:
-            print(f"Update metadata unavailable: {type(exc).__name__}. No changes made.")
-            rows = []
-        scanner_choices = numbered(SCANNERS, reserved=(5, 6, 7, 8, 9))
-        records = {row.scanner: row for row in rows}
-        if rows:
-            table(["#", "Scanner", "Installed", "Approved", "Latest", "Runtime", "Availability"],
-                  [[number, label(key), records[key].installed, records[key].approved, records[key].latest, records[key].runtime, records[key].update] for number, key in scanner_choices.items() if key in records],
-                  [3, 34, 20, 12, 12, 23, 25])
-            for row in rows:
-                if row.runtime_detail:
-                    print(f"  {row.scanner}: {row.runtime_detail}")
-        print("  5. Verify installed scanner integrity (offline)")
-        print("  6. Repair / install approved scanner (one scanner)")
-        print("  7. View last installation diagnostics")
-        print("  8. Refresh available updates / retry")
-        print("  9. Back\n  0. Exit Sentinel")
-        selected = choice("Select action", set(scanner_choices) | {"5", "6", "7", "8", "9", "0"})
-        if selected == "9":
-            return False
+        console_header("SCANNER MANAGEMENT")
+        print("  Managed engines: " + ", ".join(REGISTRY[key].name for key in SCANNERS))
+        print("  Local integrity checks and approved scanner lifecycle.")
+        print("  No hashes to enter. Failed integrity checks block activation.")
+        console_group("VERSION MANAGEMENT")
+        print("  1. Check installed versions & available updates (online, read-only)")
+        print("  2. Install / update one scanner")
+        console_group("INTEGRITY & MAINTENANCE")
+        print("  3. Verify installed scanner integrity (offline)")
+        print("  4. Repair / install one approved scanner")
+        print("  5. View last installation diagnostics")
+        print("  6. View local scanner status (offline)")
+        console_footer()
+        selected = choice("Select action", set("0123456"))
         if selected == "0":
-            return True
-        if selected == "8":
-            continue
+            return False
         try:
-            if selected == "5":
+            if selected == "1":
+                local_status(paths, latest=True)
+            elif selected == "3":
                 verify_scanners(paths)
-            elif selected == "7":
+            elif selected == "5":
                 scanner_diagnostics(paths)
             elif selected == "6":
-                scanner = select_scanner("Select one scanner to repair (authorizes approved artifact downloads)")
-                if scanner:
-                    print(f"Reinstalling the approved {scanner} release; no version or pin change ...")
-                    result = UpdateService(paths).install(scanner, repair=True)
-                    print(f"{scanner}: {result.state} — {result.message}")
-            elif scanner_choices.get(selected) not in records:
-                print("No verified update metadata available; nothing installed. Offline verification and approved repair remain available.")
-            else:
-                record = records[scanner_choices[selected]]
+                local_status(paths)
+            elif selected == "4":
+                scanner = select_scanner("Select scanner (authorizes approved artifact downloads)")
+                if not scanner:
+                    continue
+                print(f"Reinstalling the approved {scanner} release; no version or pin change ...")
+                result = UpdateService(paths).install(scanner, repair=True)
+                print(f"{scanner}: {result.state} — {result.message}")
+            elif selected == "2":
+                scanner = select_scanner("Select scanner (authorizes verification, downloads and installation)")
+                if not scanner:
+                    continue
+                service = VersionService(paths)
+                records = [row for row in service.latest(service.local((scanner,))) if row.scanner == scanner]
+                if len(records) != 1:
+                    print("No verified update metadata available; nothing installed.")
+                    pause()
+                    continue
+                record = records[0]
                 if record.runtime_available is False:
                     print(f"{record.scanner}: {record.runtime_detail}")
                 elif not record.ready and record.scanner == "semgrep" and not record.pin_verified:
@@ -170,47 +177,52 @@ def _updates_menu(paths: Paths) -> bool:
                     if record.scanner == 'semgrep' and result.state == 'installed':
                         print("Semgrep scanner-version updates do not imply unresolved dependency advisories are fixed.")
         except (ReleaseError, OperationBusy, OSError, ValueError, TimeoutError, RuntimeError, KeyboardInterrupt) as exc:
-            # ReleaseError is produced by Sentinel's own bounded validation
-            # paths. Other exceptions may contain arbitrary subprocess output.
             detail = str(exc) if isinstance(exc, (ReleaseError, OperationBusy)) else type(exc).__name__
             print(f"OPERATION BLOCKED: {detail}")
-            print("Use Verify (5), approved Repair (6), Diagnostics (7), or Refresh/Retry (8). No integrity bypass is available.")
+            print("Use Verify (3), approved Repair (4), Diagnostics (5), or Check versions (1). No integrity bypass is available.")
         pause()
 
 
 def _report_menu(paths: Paths, *, profile: str | None = None) -> bool:
     from sentinel.cli import list_findings, history, report
     while True:
-        header("BLACKSMITH SENTINEL — REPORTS")
-        print("  1. Generate report from existing scanner results")
-        print("  2. View Markdown report")
-        print("  3. View findings (first 25)")
-        print("  4. View run history")
+        console_header("REPORTS & FINDINGS")
+        print(f"  Directory: {display_text(paths.target_display)}")
+        print(f"  Profile: {profile or ('project-default' if paths.standalone else 'legacy-default')}")
+        console_group("ASSESSMENT RESULTS")
+        print("  1. View latest Markdown report")
+        print("  2. View findings (first 25)")
+        print("  3. View run history (project-wide)")
+        console_group("REPORT MANAGEMENT")
+        print("  4. Regenerate report from existing results (no scan)")
         print("  5. Export Markdown / JSON report")
         print("  6. Show / open project report folder")
-        print("  9. Back\n  0. Exit Sentinel")
-        selected = choice("Select report action", {"1", "2", "3", "4", "5", "6", "9", "0"})
-        if selected == "9":
-            return False
+        console_footer()
+        selected = choice("Select report action", set("0123456"))
         if selected == "0":
-            return True
+            return False
         if selected == "1":
-            report(paths, None, profile=profile)
-        elif selected == "2":
             report(paths, "show", profile=profile)
-        elif selected == "3":
+        elif selected == "2":
             list_findings(paths, profile=profile)
-        elif selected == "4":
+        elif selected == "3":
             history(paths)
+        elif selected == "4":
+            report(paths, None, profile=profile)
         elif selected == "6":
             from pathlib import Path
             import os, subprocess, sys, shutil
+            from sentinel.cli import _scope_ready
+            if not _scope_ready(paths):
+                pause()
+                continue
             folder = paths.profile_reports(profile)
             print(f"Report folder: {folder}")
             if folder.is_dir() and confirm("Open folder in file manager?"):
                 opener = "open" if sys.platform == "darwin" else "xdg-open" if (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")) else None
                 if opener and shutil.which(opener): subprocess.run([opener, str(folder)], check=False)
         elif selected == "5":
+            console_header("EXPORT REPORT")
             fmt = choice("Format: 1 Markdown, 2 JSON", {"1", "2", "0"})
             if fmt == "0":
                 continue
@@ -233,16 +245,16 @@ def _choose_profile(paths: Paths, current: str | None) -> str | None:
         pause()
         return current
     profiles = load_profiles(paths.scan_root)
-    section("SELECT SCAN PROFILE — no scan runs during selection")
-    print("  0. Default discovered targets" if paths.standalone else "  0. Legacy default targets")
-    numbers = {str(index): name for index, name in enumerate(profiles, start=1)}
+    console_header("SELECT SCAN PROFILE - no scan runs during selection")
+    print("  D. Default discovered targets" if paths.standalone else "  D. Legacy default targets")
+    numbers = numbered(profiles)
     for number, name in numbers.items():
         print(f"  {number}. {name} — {profiles[name]['description']}")
         for scanner, roots in profiles[name]["targets"].items():
             print(f"       {label(scanner)}: {', '.join(roots)}")
-    print("  9. Cancel selection")
-    selection = choice("Select approved scope", set(numbers) | {"0", "9"})
-    if selection == "9":
+    print("  0. Cancel selection")
+    selection = choice("Select approved scope", set(numbers) | {"0", "d"})
+    if selection == "0":
         return current
     return numbers.get(selection)
 
@@ -253,6 +265,7 @@ def _projects_menu(paths: Paths) -> Paths:
     from sentinel.services.locking import operation_lock
     try:
         data = load(paths.root)
+        console_header("SELECT / MANAGE PROJECTS")
         print("  0. Return without changes")
         print("  1. Default parent/configured project")
         for i, item in enumerate(data['projects'], 2):
@@ -281,81 +294,170 @@ def _projects_menu(paths: Paths) -> Paths:
         print(f"Project selection stopped: {exc}"); pause(); return paths
 
 
-def interactive(paths: Paths) -> int:
-    from sentinel import __version__
-    from sentinel.cli import doctor, history, local_status, parser_factory
-    selected_profile: str | None = None
+def _rules_menu(paths: Paths) -> None:
+    from sentinel.cli import show_rules, show_rule_validation, show_scanners
     while True:
-        header(f"BLACKSMITH SENTINEL   v{__version__}")
-        print(f"  Scan directory: {paths.target_display}")
-        print(f"  Scan target profile: {selected_profile or ('project-default' if paths.standalone else 'legacy-default')}")
-        print("  1. Check Scanner Versions & Status     (read-only, checks official latest)")
-        print("  2. Install / Update Scanner            (one at a time)")
-        print("  3. Run Individual Security Check       (opens scanner submenu)")
-        print(f"  4. Run Quick Security Check            ({len(SCANNERS)} scanners, no Git history)")
-        print("  5. Run Complete Static Assessment      (includes Git history)")
-        print("  6. Run Offline AI Security Checks")
-        print("  7. View Security Findings")
-        print("  8. Generate / View / Export Report")
-        print("  9. Diagnostics & Command Help")
-        print(" 10. Select Scan Target Profile")
-        print(" 11. Select / Manage Projects")
-        print(" 12. Select Custom Folder (this session)")
-        if paths.standalone:
-            print("  13. Inspect Project Discovery           (read-only, no scan)")
-        print("  0. Exit")
-        selected = choice("Select option [0–13]" if paths.standalone else "Select option [0–12]", set("0123456789") | {"10", "11", "12"} | ({"13"} if paths.standalone else set()))
+        console_header("RULES & DETECTION INVENTORY")
+        console_group("EXISTING DETECTION CAPABILITIES")
+        print("  1. Inspect local rules and provenance")
+        print("  2. Validate native rules (bundled synthetic fixtures)")
+        print("  3. View scanner capabilities and intelligence sources")
+        console_footer()
+        selected = choice("Select action", set("0123"))
         if selected == "0":
-            print("Blacksmith Sentinel closed. No background jobs were started.")
-            return 0
+            return
         if selected == "1":
-            local_status(paths, latest=True)
+            show_rules(paths)
         elif selected == "2":
-            if _updates_menu(paths):
-                return 0
+            if not confirm("Run bundled native validation (no project scan)?"):
+                continue
+            show_rule_validation(paths)
+        else:
+            show_scanners()
+        pause()
+
+
+def _workspace_menu(paths: Paths, profile: str | None) -> tuple[Paths, str | None]:
+    from pathlib import Path
+    from sentinel.cli import _scope_ready, show_discovery
+    while True:
+        console_header("PROJECTS & SCAN SCOPE")
+        print(f"  Directory: {display_text(paths.target_display)}")
+        print(f"  Profile: {profile or ('project-default' if paths.standalone else 'legacy-default')}")
+        console_group("PROJECT CONFIGURATION")
+        print("  1. Select / manage registered projects")
+        print("  2. Select scan profile")
+        print("  3. Select custom directory (this session)")
+        if paths.standalone:
+            print("  4. Inspect project discovery (read-only, no scan)")
+        console_footer()
+        selected = choice("Select action", set("01234" if paths.standalone else "0123"))
+        if selected == "0":
+            return paths, profile
+        if selected == "1":
+            chosen = _projects_menu(paths)
+            if chosen != paths:
+                paths, profile = chosen, None
+        elif selected == "2":
+            profile = _choose_profile(paths, profile)
         elif selected == "3":
-            if _scanner_menu(paths, profile=selected_profile):
-                return 0
-        elif selected == "4":
-            _scan_detail(paths, "quick", profile=selected_profile)
-            continue
-        elif selected == "5":
-            _scan_detail(paths, "full", profile=selected_profile)
-            continue
-        elif selected == "6":
-            _scan_detail(paths, "ai")
-            continue
-        elif selected == "7":
-            from sentinel.cli import list_findings
-            list_findings(paths, profile=selected_profile)
-        elif selected == "8":
-            if _report_menu(paths, profile=selected_profile):
-                return 0
-        elif selected == "10":
-            selected_profile = _choose_profile(paths, selected_profile)
-            continue
-        elif selected == "11":
-            paths = _projects_menu(paths)
-            selected_profile = None
-            continue
-        elif selected == "12":
+            console_header("SELECT CUSTOM DIRECTORY")
             try:
-                from pathlib import Path
                 raw = input("Folder path (empty cancels): ").strip()
                 if raw:
-                    paths = paths.with_project(raw, base=Path.cwd()); selected_profile = None
+                    chosen = paths.with_project(raw, base=Path.cwd())
+                    if chosen != paths:
+                        paths, profile = chosen, None
+            except (OSError, ValueError, EOFError, KeyboardInterrupt) as exc:
+                print(f"Selection blocked: {type(exc).__name__}")
+                pause()
+        elif selected == "4":
+            if not _scope_ready(paths):
+                pause()
+                continue
+            try:
+                show_discovery(paths, profile=profile)
             except (OSError, ValueError) as exc:
-                print(f"Selection blocked: {exc}"); pause()
-            continue
-        elif selected == "13":
-            from sentinel.cli import _scope_ready, show_discovery
-            if _scope_ready(paths):
-                try:
-                    show_discovery(paths, profile=selected_profile)
-                except (OSError, ValueError) as exc:
-                    print(f"Discovery blocked: {exc}")
-        elif selected == "9":
+                print(f"Discovery blocked: {exc}")
+            pause()
+
+
+def _diagnostics_menu(paths: Paths) -> None:
+    from sentinel.cli import doctor, parser_factory, show_paths
+    while True:
+        console_header("SYSTEM & SUPPORT")
+        console_group("DIAGNOSTICS")
+        print("  1. System diagnostics")
+        print("  2. Show installation and project paths")
+        console_group("SUPPORT")
+        print("  3. CLI command reference")
+        console_footer()
+        selected = choice("Select action", set("0123"))
+        if selected == "0":
+            return
+        if selected == "1":
             doctor(paths)
-            section("DIRECT TERMINAL COMMANDS")
+        elif selected == "2":
+            show_paths(paths)
+        else:
             parser_factory().print_help()
         pause()
+
+
+def _retained_overview(paths: Paths, profile: str | None) -> None:
+    """Bounded, no-follow read of existing report; never a freshness verdict."""
+    import json
+    from security.scripts.standalone_scope import _open_regular_nofollow
+    try:
+        if not paths.standalone or paths.project is None:
+            raise ValueError("No standalone project")
+        with _open_regular_nofollow(paths.profile_reports(profile) / "security-summary.json") as stream:
+            raw = stream.read(8 * 1024 * 1024 + 1)
+        if len(raw) > 8 * 1024 * 1024:
+            raise ValueError("Report exceeds overview limit")
+        data = json.loads(raw)
+        if (not isinstance(data, dict) or data.get("schema") != "SEC-3.0-summary-v1"
+                or data.get("project_root") != str(paths.scan_root)
+                or data.get("scan_profile") != (profile or "project-default")
+                or data.get("report_status") != "generated"):
+            raise ValueError("Unmatched retained report")
+        counts = data["finding_counts"]
+        keys = ("potential_weakness", "confirmed_vulnerability", "code_quality_issue", "missing_coverage")
+        if any(type(counts[k]) is not int or counts[k] < 0 for k in keys):
+            raise ValueError("Invalid retained counts")
+        coverage = data.get("coverage")
+        if coverage not in ("complete", "incomplete"):
+            coverage = "unknown"
+        print(f"  Retained findings: {counts['potential_weakness'] + counts['confirmed_vulnerability']} security | {counts['code_quality_issue']} quality | {counts['missing_coverage']} missing coverage")
+        print(f"  Retained check coverage: {coverage} (not a current clearance)")
+        print(f"  Report generated: {display_text(str(data.get('generated_at', 'unknown'))[:40])}")
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        print("  Retained assessment: unavailable for this project/profile")
+
+
+def interactive(paths: Paths) -> int:
+    from sentinel import __version__
+    selected_profile: str | None = None
+    while True:
+        console_header("Software Security & Code Quality Assurance", version=__version__)
+        print(f"  Project: {display_text(paths.project.display_name if paths.project else 'Not selected' if paths.standalone else 'Legacy layout')}")
+        print(f"  Directory: {display_text(paths.target_display)}")
+        print(f"  Profile: {selected_profile or ('project-default' if paths.standalone else 'legacy-default')}")
+        print("  Scanner readiness: not checked here (see Scanner management)")
+        _retained_overview(paths, selected_profile)
+        console_group("ASSESSMENT")
+        print(f"  1. Quick assessment ({len(SCANNERS)} scanners, no Git history)")
+        print("  2. Complete assessment (includes Git history)")
+        print("  3. Run individual scanner")
+        print("  4. Offline AI reference checks")
+        console_group("SCANNERS & INTELLIGENCE")
+        print("  5. Scanner management")
+        print("  6. Rules & detection inventory")
+        console_group("WORKSPACE")
+        print("  7. Reports, findings & history")
+        print("  8. Projects & scan scope")
+        console_group("SYSTEM")
+        print("  9. Diagnostics & help")
+        console_footer("Exit Sentinel")
+        selected = choice("Select option [0-9]", set("0123456789"))
+        if selected == "0":
+            clear_screen()
+            print(f"{COMPANY_WORDMARK} | SENTINEL")
+            print("Sentinel closed. No background jobs were started.")
+            return 0
+        if selected in {"1", "2"}:
+            _scan_detail(paths, "quick" if selected == "1" else "full", profile=selected_profile)
+        elif selected == "3":
+            _scanner_menu(paths, profile=selected_profile)
+        elif selected == "4":
+            _scan_detail(paths, "ai")
+        elif selected == "5":
+            _updates_menu(paths)
+        elif selected == "6":
+            _rules_menu(paths)
+        elif selected == "7":
+            _report_menu(paths, profile=selected_profile)
+        elif selected == "8":
+            paths, selected_profile = _workspace_menu(paths, selected_profile)
+        elif selected == "9":
+            _diagnostics_menu(paths)

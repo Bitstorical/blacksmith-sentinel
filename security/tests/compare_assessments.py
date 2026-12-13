@@ -1,5 +1,5 @@
 """File purpose: Read-only parity comparison of two standalone assessment snapshots.
-Version/date: SENT-STD.3.8 / 2026-12-12
+Version/date: SENT-INT.5 / 2026-12-12
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -53,7 +53,7 @@ def compare(before: tuple[dict, dict], after: tuple[dict, dict]) -> dict:
         rows = summary.get('findings')
         if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
             raise ValueError('Invalid findings array')
-        selected = [row for row in rows if row.get('tool') == key and row.get('kind') in ('potential_weakness', 'confirmed_vulnerability')]
+        selected = [row for row in rows if row.get('tool') == key and row.get('kind') in ('potential_weakness', 'confirmed_vulnerability', 'code_quality_issue')]
         if any(row.get('scan_current') is not True or not isinstance(row.get('finding_id'), str) for row in selected):
             raise ValueError('Stale or malformed finding evidence')
         found = {row['finding_id'] for row in selected}

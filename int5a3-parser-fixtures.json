@@ -1,0 +1,1679 @@
+{
+  "schema": "sentinel-rule-compatibility-v1",
+  "scope": "synthetic",
+  "scanner_version": "1.189.0",
+  "approval_sha256": "c742181583861eb899ccaaf821e22ca5490a848931114ce716f861f0e7b63e58",
+  "inputs": [
+    {
+      "path": "parser_inline_import.ts",
+      "sha256": "23a279e9d63ab2160f21e194b91a5761b3deb25e30e07f39fb2a78e0302776f4"
+    },
+    {
+      "path": "parser_jsx_expression.tsx",
+      "sha256": "80970270d1a334ad7fa7bbfc190adfdf9e1b3b7484b8f9fc74b7d9f179cd3c9d"
+    },
+    {
+      "path": "parser_jsx_raw.tsx",
+      "sha256": "6e0354cd3b80a28f64192adf45d737f96f2f875078a88fc041aef87b1c971ddb"
+    },
+    {
+      "path": "parser_named_import.ts",
+      "sha256": "87510a71918f30867d4ac479d42dad0a7ba86addeb7be28e2c0100afdf5bce9c"
+    }
+  ],
+  "variants": [
+    {
+      "variant": "original",
+      "config_sha256": "18a00ea4c633809eb66a51c2df859b756da80987e0444a16e4c96ba09e54b690",
+      "seconds": 1.282,
+      "optimization_mode": "default",
+      "selected": 4,
+      "nonpartial_targets": 4,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 4,
+        "partial": 0,
+        "unknown": 0
+      },
+      "matches": [],
+      "warnings": [],
+      "target_states": [
+        {
+          "path": "parser_inline_import.ts",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "parser_jsx_expression.tsx",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "parser_jsx_raw.tsx",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "parser_named_import.ts",
+          "state": "native_target_reported"
+        }
+      ],
+      "findings_per_rule": {}
+    },
+    {
+      "variant": "expanded",
+      "config_sha256": "4b228e7180db2f52b978eec63bea10c99ca380f3a118f8048784f01b0328b291",
+      "seconds": 1.123,
+      "optimization_mode": "default",
+      "selected": 4,
+      "nonpartial_targets": 2,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 2,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          16
+        ]
+      ],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_inline_import.ts",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_jsx_raw.tsx",
+          "lines": [
+            11
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "parser_inline_import.ts",
+          "state": "partial"
+        },
+        {
+          "path": "parser_jsx_expression.tsx",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "parser_jsx_raw.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "parser_named_import.ts",
+          "state": "native_target_reported"
+        }
+      ],
+      "findings_per_rule": {
+        "sentinel.frontend-quality-empty-catch": 8
+      }
+    },
+    {
+      "variant": "additions",
+      "config_sha256": "bfa1f96d8a14ff70db69b536de4c5fcc41b66a2e5f9b8b65e755aa16d8390259",
+      "seconds": 1.068,
+      "optimization_mode": "default",
+      "selected": 4,
+      "nonpartial_targets": 2,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 2,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          16
+        ]
+      ],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_inline_import.ts",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_jsx_raw.tsx",
+          "lines": [
+            11
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "parser_inline_import.ts",
+          "state": "partial"
+        },
+        {
+          "path": "parser_jsx_expression.tsx",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "parser_jsx_raw.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "parser_named_import.ts",
+          "state": "native_target_reported"
+        }
+      ],
+      "findings_per_rule": {
+        "sentinel.frontend-quality-empty-catch": 8
+      }
+    },
+    {
+      "variant": "original_unoptimized",
+      "config_sha256": "18a00ea4c633809eb66a51c2df859b756da80987e0444a16e4c96ba09e54b690",
+      "seconds": 1.068,
+      "optimization_mode": "none",
+      "selected": 4,
+      "nonpartial_targets": 4,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 4,
+        "partial": 0,
+        "unknown": 0
+      },
+      "matches": [],
+      "warnings": [],
+      "target_states": [
+        {
+          "path": "parser_inline_import.ts",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "parser_jsx_expression.tsx",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "parser_jsx_raw.tsx",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "parser_named_import.ts",
+          "state": "native_target_reported"
+        }
+      ],
+      "findings_per_rule": {}
+    },
+    {
+      "variant": "expanded_unoptimized",
+      "config_sha256": "4b228e7180db2f52b978eec63bea10c99ca380f3a118f8048784f01b0328b291",
+      "seconds": 1.068,
+      "optimization_mode": "none",
+      "selected": 4,
+      "nonpartial_targets": 2,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 2,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          16
+        ]
+      ],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_inline_import.ts",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_jsx_raw.tsx",
+          "lines": [
+            11
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "parser_inline_import.ts",
+          "state": "partial"
+        },
+        {
+          "path": "parser_jsx_expression.tsx",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "parser_jsx_raw.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "parser_named_import.ts",
+          "state": "native_target_reported"
+        }
+      ],
+      "findings_per_rule": {
+        "sentinel.frontend-quality-empty-catch": 8
+      }
+    },
+    {
+      "variant": "catch_current",
+      "config_sha256": "8e46ed373ce5d7860dea780ede2d1b4d4c86764ac47f7fa7a3dc1988ae209977",
+      "seconds": 1.068,
+      "optimization_mode": "default",
+      "selected": 4,
+      "nonpartial_targets": 2,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 2,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          16
+        ]
+      ],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_inline_import.ts",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_jsx_raw.tsx",
+          "lines": [
+            11
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "parser_inline_import.ts",
+          "state": "partial"
+        },
+        {
+          "path": "parser_jsx_expression.tsx",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "parser_jsx_raw.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "parser_named_import.ts",
+          "state": "native_target_reported"
+        }
+      ],
+      "findings_per_rule": {
+        "sentinel.frontend-quality-empty-catch": 8
+      }
+    },
+    {
+      "variant": "catch_current_unoptimized",
+      "config_sha256": "8e46ed373ce5d7860dea780ede2d1b4d4c86764ac47f7fa7a3dc1988ae209977",
+      "seconds": 1.066,
+      "optimization_mode": "none",
+      "selected": 4,
+      "nonpartial_targets": 2,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 2,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          16
+        ]
+      ],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_inline_import.ts",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_jsx_raw.tsx",
+          "lines": [
+            11
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "parser_inline_import.ts",
+          "state": "partial"
+        },
+        {
+          "path": "parser_jsx_expression.tsx",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "parser_jsx_raw.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "parser_named_import.ts",
+          "state": "native_target_reported"
+        }
+      ],
+      "findings_per_rule": {
+        "sentinel.frontend-quality-empty-catch": 8
+      }
+    },
+    {
+      "variant": "catch_ts_only",
+      "config_sha256": "331a65546333cdc584947bcd32e5c2f41106b8a4a91dcc7971e380bd14f44629",
+      "seconds": 1.068,
+      "optimization_mode": "default",
+      "selected": 4,
+      "nonpartial_targets": 2,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 2,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          16
+        ]
+      ],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_inline_import.ts",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_jsx_raw.tsx",
+          "lines": [
+            11
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "parser_inline_import.ts",
+          "state": "partial"
+        },
+        {
+          "path": "parser_jsx_expression.tsx",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "parser_jsx_raw.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "parser_named_import.ts",
+          "state": "native_target_reported"
+        }
+      ],
+      "findings_per_rule": {
+        "sentinel.frontend-quality-empty-catch": 8
+      }
+    },
+    {
+      "variant": "catch_js_only",
+      "config_sha256": "b351e909221fe6bdab0abfa52ba1a05d9ed18cb56dac423a59d8e75398c179a7",
+      "seconds": 1.066,
+      "optimization_mode": "default",
+      "selected": 4,
+      "nonpartial_targets": 2,
+      "diagnostics": {},
+      "state_counts": {
+        "finding_evidence_only": 0,
+        "native_package_source_reported": 0,
+        "native_skipped": 0,
+        "native_target_reported": 2,
+        "partial": 2,
+        "unknown": 0
+      },
+      "matches": [
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_inline_import.ts",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_expression.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_jsx_raw.tsx",
+          15
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          8
+        ],
+        [
+          "sentinel.frontend-quality-empty-catch",
+          "parser_named_import.ts",
+          16
+        ]
+      ],
+      "warnings": [
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_inline_import.ts",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "type": "PartialParsing",
+          "level": "warn",
+          "code": 3,
+          "path": "parser_jsx_raw.tsx",
+          "lines": [
+            11
+          ]
+        }
+      ],
+      "target_states": [
+        {
+          "path": "parser_inline_import.ts",
+          "state": "partial"
+        },
+        {
+          "path": "parser_jsx_expression.tsx",
+          "state": "native_target_reported"
+        },
+        {
+          "path": "parser_jsx_raw.tsx",
+          "state": "partial"
+        },
+        {
+          "path": "parser_named_import.ts",
+          "state": "native_target_reported"
+        }
+      ],
+      "findings_per_rule": {
+        "sentinel.frontend-quality-empty-catch": 8
+      }
+    }
+  ],
+  "state": "review_required",
+  "warning_comparison": "expanded_pack_associated_warning",
+  "original_matches_removed": [],
+  "original_matches_added": [],
+  "expanded_only_new_matches": [],
+  "additions_only_matches": [],
+  "full_actual_analysis": "not_established",
+  "parser_probe": {
+    "state": "review_required",
+    "production_changed": false,
+    "promotion_authorized": false,
+    "fixture_expected_expanded": 8,
+    "fixture_matched_expanded": 8,
+    "fixture_unexpected_expanded": 0,
+    "core_detection_parity": true,
+    "core_nonpartial_and_controls_passed": false,
+    "pairs": [
+      {
+        "construct": "jsx_bare_ampersand",
+        "suspect": "parser_jsx_raw.tsx",
+        "control": "parser_jsx_expression.tsx",
+        "warning_only_in_suspect_variants": [
+          "expanded",
+          "expanded_unoptimized",
+          "additions",
+          "catch_current",
+          "catch_current_unoptimized"
+        ],
+        "interpretation": "construct_associated_warning"
+      },
+      {
+        "construct": "inline_import_type",
+        "suspect": "parser_inline_import.ts",
+        "control": "parser_named_import.ts",
+        "warning_only_in_suspect_variants": [
+          "expanded",
+          "expanded_unoptimized",
+          "additions",
+          "catch_current",
+          "catch_current_unoptimized"
+        ],
+        "interpretation": "construct_associated_warning"
+      }
+    ],
+    "targets": [
+      {
+        "path": "parser_inline_import.ts",
+        "variants": [
+          {
+            "variant": "original",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [],
+            "expected": 0,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "expanded",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_inline_import.ts",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "additions",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_inline_import.ts",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "original_unoptimized",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [],
+            "expected": 0,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "expanded_unoptimized",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_inline_import.ts",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_current",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_inline_import.ts",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_current_unoptimized",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_inline_import.ts",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_ts_only",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_inline_import.ts",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_js_only",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_inline_import.ts",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_inline_import.ts",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          }
+        ]
+      },
+      {
+        "path": "parser_jsx_expression.tsx",
+        "variants": [
+          {
+            "variant": "original",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [],
+            "expected": 0,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "expanded",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "additions",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "original_unoptimized",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [],
+            "expected": 0,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "expanded_unoptimized",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "catch_current",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "catch_current_unoptimized",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "catch_ts_only",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "catch_js_only",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_expression.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          }
+        ]
+      },
+      {
+        "path": "parser_jsx_raw.tsx",
+        "variants": [
+          {
+            "variant": "original",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [],
+            "expected": 0,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "expanded",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_jsx_raw.tsx",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "additions",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_jsx_raw.tsx",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "original_unoptimized",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [],
+            "expected": 0,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "expanded_unoptimized",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_jsx_raw.tsx",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_current",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_jsx_raw.tsx",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_current_unoptimized",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_jsx_raw.tsx",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_ts_only",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_jsx_raw.tsx",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          },
+          {
+            "variant": "catch_js_only",
+            "target_state": "partial",
+            "warnings": [
+              {
+                "type": "PartialParsing",
+                "level": "warn",
+                "code": 3,
+                "path": "parser_jsx_raw.tsx",
+                "lines": [
+                  11
+                ]
+              }
+            ],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_jsx_raw.tsx",
+                15
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": false
+          }
+        ]
+      },
+      {
+        "path": "parser_named_import.ts",
+        "variants": [
+          {
+            "variant": "original",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [],
+            "expected": 0,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "expanded",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                16
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "additions",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                16
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "original_unoptimized",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [],
+            "expected": 0,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "expanded_unoptimized",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                16
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "catch_current",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                16
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "catch_current_unoptimized",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                16
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "catch_ts_only",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                16
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          },
+          {
+            "variant": "catch_js_only",
+            "target_state": "native_target_reported",
+            "warnings": [],
+            "matches": [
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                8
+              ],
+              [
+                "sentinel.frontend-quality-empty-catch",
+                "parser_named_import.ts",
+                16
+              ]
+            ],
+            "expected": 2,
+            "missing": [],
+            "unexpected": [],
+            "nonpartial_evidence": true
+          }
+        ]
+      }
+    ],
+    "note": "Language-only variants are diagnostic and may have different native eligibility. No warning absence or parser continuity result establishes full analysis or authorizes a runtime/rule change."
+  },
+  "note": "Focused isolated comparison; project ignore configuration not copied. Match identity is rule/path/line with multiplicity. Not full-project parity, root cause proof or security clearance."
+}

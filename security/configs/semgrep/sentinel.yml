@@ -1,5 +1,5 @@
-# File purpose: Existing local security-related source patterns; no registry imports.
-# Version/date: SENT-STD.3.3 / 2026-12-12
+# File purpose: Bundled security and code-quality source patterns; no registry imports.
+# Version/date: SENT-INT.5 / 2026-12-12
 # Company: Blacksmith Labs
 # Owner: Habip.D
 rules:
@@ -99,3 +99,43 @@ rules:
     pattern-either:
       - pattern: eval($VALUE)
       - pattern: new Function(...)
+  - id: sentinel.python-unverified-tls-context
+    message: "Review creation of a TLS context without certificate verification."
+    languages: ["python"]
+    severity: WARNING
+    pattern: "ssl._create_unverified_context(...)"
+  - id: sentinel.python-insecure-temp-name
+    message: "Review temporary name generation; use atomic temporary file creation."
+    languages: ["python"]
+    severity: WARNING
+    pattern: "tempfile.mktemp(...)"
+  - id: sentinel.frontend-inner-html-assignment
+    message: "Review HTML assignment for untrusted content and safe rendering."
+    languages: ["typescript", "javascript"]
+    severity: WARNING
+    pattern: "$ELEMENT.innerHTML = $VALUE"
+  - id: sentinel.frontend-wildcard-message
+    message: "Review wildcard target origin; prefer a known recipient origin for sensitive messages."
+    languages: ["typescript", "javascript"]
+    severity: WARNING
+    pattern: "window.postMessage($VALUE, \"*\", ...)"
+  - id: sentinel.python-quality-swallowed-exception
+    message: "Review silently discarded exceptions; handle or document expected failures."
+    languages: ["python"]
+    severity: INFO
+    pattern: "try:\n    ...\nexcept:\n    pass"
+  - id: sentinel.python-quality-mutable-default
+    message: "Review mutable default arguments shared between calls."
+    languages: ["python"]
+    severity: INFO
+    pattern-either: [{"pattern": "def $FUNC(..., $ARG=[], ...):\n    ..."}, {"pattern": "def $FUNC(..., $ARG={}, ...):\n    ..."}]
+  - id: sentinel.frontend-quality-debugger
+    message: "Review debugger statements before distributing production code."
+    languages: ["typescript", "javascript"]
+    severity: INFO
+    pattern: "debugger;"
+  - id: sentinel.frontend-quality-empty-catch
+    message: "Review empty catch blocks; handle or document expected failures."
+    languages: ["typescript", "javascript"]
+    severity: INFO
+    pattern: "try { ... } catch ($ERR) { }"

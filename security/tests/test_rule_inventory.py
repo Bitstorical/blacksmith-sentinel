@@ -27,9 +27,10 @@ FIXTURES = ROOT / 'security/tests/rule-fixtures'
 class RuleInventoryTests(unittest.TestCase):
     def test_exact_local_rule_inventory(self):
         data = inspect_rules(ROOT)
-        self.assertEqual(data['semgrep']['local_rule_count'], 13)
-        self.assertEqual(data['semgrep']['language_rule_counts'], {'python': 9, 'javascript': 4, 'typescript': 4})
-        self.assertEqual(data['semgrep']['general_quality_rule_count'], 0)
+        self.assertEqual(data['semgrep']['local_rule_count'], 21)
+        self.assertEqual(data['semgrep']['language_rule_counts'], {'python': 13, 'javascript': 8, 'typescript': 8})
+        self.assertEqual(data['semgrep']['general_quality_rule_count'], 4)
+        self.assertEqual(data['semgrep']['security_review_rule_count'], 17)
         self.assertEqual(data['gitleaks']['local_rule_count'], 2)
         self.assertTrue(data['gitleaks']['upstream_defaults'])
         self.assertEqual(data['native_validation'], 'pending')
@@ -48,7 +49,7 @@ class RuleInventoryTests(unittest.TestCase):
             self.skipTest('Optional developer PyYAML parser unavailable; native acceptance remains separate')
         data = inspect_rules(ROOT)
         actual = yaml.safe_load((CONFIG/'semgrep/sentinel.yml').read_text())['rules']
-        self.assertEqual(len(actual), 13)
+        self.assertEqual(len(actual), 21)
         for rule, item in zip(actual, data['semgrep']['rules']):
             for key in ('id', 'languages', 'severity', 'message'):
                 self.assertEqual(rule[key], item[key])
@@ -90,6 +91,22 @@ class RuleInventoryTests(unittest.TestCase):
             p.write_text('{')
             with self.assertRaises(RuleInventoryError): inspect_rules(Path(directory))
 
+    def test_quality_classification_cannot_be_reassigned_in_catalog(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = self.copy_install(Path(directory))
+            p = config/'rule-inventory.json'
+            data = json.loads(p.read_text())
+            data['semgrep']['rules'][0]['classification'] = 'general_code_quality'
+            p.write_text(json.dumps(data))
+            with self.assertRaises(RuleInventoryError): inspect_rules(Path(directory))
+
+    def test_expansion_provenance_and_quality_ids_are_explicit(self):
+        data = inspect_rules(ROOT)
+        new = [r for r in data['semgrep']['rules'] if r['origin'] == 'locally_authored_sent_int5']
+        self.assertEqual(len(new), 8)
+        self.assertTrue(all(r['provenance_status'] == 'owner_review_pending' and r['reference'].startswith('https://') for r in new))
+        self.assertEqual(sum(r['classification'] == 'general_code_quality' for r in new), 4)
+
     def test_symlinked_config_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             config = self.copy_install(Path(directory))
@@ -109,7 +126,7 @@ class RuleInventoryTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(show_rules(paths), 0)
             self.assertIn('Native rule validation: pending', out.getvalue())
-            self.assertIn('No standalone general code-quality', out.getvalue())
+            self.assertIn('four general code-quality rules', out.getvalue())
 
     def test_discovery_includes_catalog_without_claiming_coverage(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -119,7 +136,7 @@ class RuleInventoryTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(show_discovery(paths, as_json=True), 0)
             info = json.loads(out.getvalue())
-            self.assertEqual(info['rule_inventory']['semgrep_local_rules'], 13)
+            self.assertEqual(info['rule_inventory']['semgrep_local_rules'], 21)
             self.assertEqual(info['execution_coverage'], 'not_measured')
             self.assertFalse(paths.project_report_root.exists())
 

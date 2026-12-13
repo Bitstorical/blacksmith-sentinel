@@ -69,3 +69,39 @@ def examples(value, payload, cursor, logger, token, url):
     jwt.decode(token, options={"verify_signature": False})
     # ok: sentinel.python-jwt-unverified
     jwt.decode(token, value, algorithms=["HS256"])
+
+
+import ssl
+import tempfile
+
+def additional_examples():
+    # ruleid: sentinel.python-unverified-tls-context
+    ssl._create_unverified_context()
+    # ok: sentinel.python-unverified-tls-context
+    ssl.create_default_context()
+    # ruleid: sentinel.python-insecure-temp-name
+    tempfile.mktemp()
+    # ok: sentinel.python-insecure-temp-name
+    tempfile.mkstemp()
+    # ruleid: sentinel.python-quality-swallowed-exception
+    try:
+        operation()
+    except:
+        pass
+    # ok: sentinel.python-quality-swallowed-exception
+    try:
+        operation()
+    except ValueError:
+        raise
+
+# ruleid: sentinel.python-quality-mutable-default
+def list_default(items=[]):
+    return items
+
+# ruleid: sentinel.python-quality-mutable-default
+def dict_default(items={}):
+    return items
+
+# ok: sentinel.python-quality-mutable-default
+def fresh_default(items=None):
+    return [] if items is None else items

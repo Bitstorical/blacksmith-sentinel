@@ -124,7 +124,7 @@ class GenericDiscoveryTests(unittest.TestCase):
     def test_menu_discovery_keeps_existing_profile_and_does_not_scan(self):
         from sentinel.console import interactive
         paths = Paths(self.install).with_project(self.root)
-        with patch("sentinel.console.choice", side_effect=["13", "0"]), patch("sentinel.console.pause"), patch("sentinel.cli.show_discovery", return_value=0) as preview, patch("sentinel.services.engine.SecurityService.scan") as scan, contextlib.redirect_stdout(io.StringIO()):
+        with patch("sentinel.console.choice", side_effect=["8", "4", "0", "0"]), patch("sentinel.console.pause"), patch("sentinel.cli.show_discovery", return_value=0) as preview, patch("sentinel.services.engine.SecurityService.scan") as scan, contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(interactive(paths), 0)
         preview.assert_called_once_with(paths, profile=None)
         scan.assert_not_called()

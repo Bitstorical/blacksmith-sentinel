@@ -1,6 +1,6 @@
 """File purpose: SEC-3.1 normalized, redacted, report-only security summary.
-Version/date: SENT-STD.3.9A.1 / 2026-12-12
-Company: Blacksmith Labs
+Version/date: SENT-INT.5A.1 / 2026-12-12
+Company: BLACK< SMITH Labs
 Owner: Habip.D
 
 How to use this script:
@@ -21,13 +21,17 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[2]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+INSTALLATION_ROOT = Path(__file__).resolve().parents[2]
+# ROOT remains the legacy/project report context; never use it for shipped rules.
+ROOT = INSTALLATION_ROOT
+if str(INSTALLATION_ROOT) not in sys.path:
+    sys.path.insert(0, str(INSTALLATION_ROOT))
 REPORTS = ROOT / "security" / "reports"
 EXCEPTIONS = ROOT / "security" / "configs" / "exceptions.json"
 FINDING_STATUS = ROOT / "security" / "configs" / "finding-status.json"
 from sentinel.scanners import REPORT_PATHS as EXPECTED, REPORT_MODES, SCANNERS, CHECKS, require_bindings
+
+from sentinel.rule_inventory import is_quality_rule, inspect_rules, RuleInventoryError
 
 SEMGREP_RECOVERABLE_TYPES = frozenset({"PartialParsing", "Syntax error"})
 SEVERITY = {"ERROR": "high", "HIGH": "high", "CRITICAL": "critical", "WARNING": "medium", "MEDIUM": "medium", "LOW": "low", "INFO": "info", "INFORMATIONAL": "info"}
@@ -80,8 +84,73 @@ def parse_semgrep(data: dict) -> list[dict]:
     for row in data["results"]:
         extra = row.get("extra") or {}
         location = f"{row.get('path', '')}:{(row.get('start') or {}).get('line', '')}"
-        findings.append(_finding("semgrep", row.get("check_id", "static-analysis"), extra.get("severity"), "medium", row.get("path", "source"), location, extra.get("message", "Static-analysis match"), "Review code path and trust boundary.", "Validate and fix if exploitable."))
+        rule_id = row.get("check_id", "static-analysis")
+        quality = is_quality_rule(rule_id)
+        findings.append(_finding("semgrep", rule_id, extra.get("severity"), "medium", row.get("path", "source"), location, extra.get("message", "Static-analysis match"),
+                                 "Potential correctness, reliability or maintainability issue." if quality else "Review code path and trust boundary.",
+                                 "Review behavior and correct if appropriate." if quality else "Validate and fix if exploitable.",
+                                 "code_quality_issue" if quality else "potential_weakness"))
     return findings
+
+
+# Guidance is maintained locally and never interpolated from source snippets or
+# arbitrary scanner metadata. It is current reference guidance, not a historical
+# rule-definition attestation or a conclusion about exploitability.
+_RULE_ACTIONS = {
+    'python-shell-command': 'Prefer argument arrays without a shell; validate untrusted inputs.',
+    'python-pickle-load': 'Avoid deserializing untrusted pickle data; use a constrained data format.',
+    'python-unsafe-yaml-load': 'Use safe YAML loading for untrusted content.',
+    'python-weak-hash': 'Use an appropriate modern cryptographic algorithm for security-sensitive hashing.',
+    'python-file-path-from-input': 'Validate canonical paths against the authorized directory before access.',
+    'python-sql-string': 'Use bound SQL parameters; review dynamically constructed identifiers separately.',
+    'python-unbounded-url-fetch': 'Verify destination, redirects, timeouts and authorization for outbound requests.',
+    'python-secret-log': 'Remove credentials from logs and review exposed values privately.',
+    'python-jwt-unverified': 'Require signature verification, explicit algorithms and appropriate claim validation.',
+    'frontend-dangerous-html': 'Prefer text rendering; review sanitization and trusted HTML boundaries.',
+    'frontend-token-log': 'Remove sensitive token logging and review retained logs privately.',
+    'frontend-unsafe-window-open': 'Review navigation destinations and use opener isolation where appropriate.',
+    'frontend-dynamic-eval': 'Avoid dynamic evaluation of untrusted input; prefer explicit parsing or dispatch.',
+    'python-unverified-tls-context': 'Use a certificate-verifying TLS context and correct trust configuration.',
+    'python-insecure-temp-name': 'Use atomic temporary-file creation with appropriate permissions.',
+    'frontend-inner-html-assignment': 'Prefer textContent or a reviewed HTML sanitization boundary.',
+    'frontend-wildcard-message': 'Use a verified recipient origin for sensitive cross-window messages.',
+    'python-quality-swallowed-exception': 'Handle expected exceptions explicitly or document intentional best-effort behavior.',
+    'python-quality-mutable-default': 'Use a fresh default object per call unless shared state is intentional.',
+    'frontend-quality-debugger': 'Remove unintended debugger statements before distribution.',
+    'frontend-quality-empty-catch': 'Handle or document expected failures; avoid silently discarding unexpected errors.',
+}
+
+
+def semgrep_rule_summary(findings):
+    """Group retained findings by native identity; do not relabel historical evidence."""
+    try:
+        catalog = inspect_rules(INSTALLATION_ROOT)
+        rules = {r['id']: r for r in catalog['semgrep']['rules']}
+    except RuleInventoryError:
+        rules = {}
+    groups = {}
+    for item in findings:
+        if item.get('tool') != 'semgrep' or item.get('kind') not in {
+                'potential_weakness', 'confirmed_vulnerability', 'code_quality_issue'}:
+            continue
+        native_id = item['category']
+        known = next((r for r in rules if native_id == r or native_id.endswith('.' + r)), None)
+        key = (native_id, item['kind'])
+        row = groups.setdefault(key, {'native_rule_id': native_id, 'rule_id': known,
+            'kind': item['kind'], 'current': 0, 'historical_or_unverified': 0,
+            'guidance_state': 'current_shipped_reference' if known else 'unavailable'})
+        row['current' if item.get('scan_current') is True else 'historical_or_unverified'] += 1
+        if known:
+            rule = rules[known]
+            row.update(message=redact(rule.get('message')), limitations=redact(rule.get('limitations')),
+                       remediation=_RULE_ACTIONS.get(known.removeprefix('sentinel.'), 'Review the rule and source privately.'))
+    return [groups[k] for k in sorted(groups)]
+
+
+def _markdown_cell(value):
+    # Prevent native strings from injecting Markdown table rows or HTML.
+    import html
+    return html.escape(str(value), quote=False).replace('|', '\\|').replace('\n', ' ').replace('\r', ' ').replace('`', "'")
 
 
 def parse_gitleaks(data: list) -> list[dict]:
@@ -250,7 +319,7 @@ def _state_finding(tool: str, kind: str, evidence: str) -> dict:
 def finding_context(item: dict, root: Path) -> str:
     """Path-derived context only; never suppress or lower a finding's severity."""
     from standalone_scope import Scope, dependency_context
-    if item.get('kind') not in {'potential_weakness', 'confirmed_vulnerability', 'missing_coverage'}:
+    if item.get('kind') not in {'potential_weakness', 'confirmed_vulnerability', 'missing_coverage', 'code_quality_issue'}:
         return 'operational'
     if item.get('tool') == 'offline-ai':
         return 'synthetic_fixture'
@@ -531,7 +600,7 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
         if finding:
             finding["status"] = review["status"]
             finding["review"] = {key: review[key] for key in ("rationale", "owner", "updated_at")}
-            if review["status"] == "Confirmed":
+            if review["status"] == "Confirmed" and finding["kind"] != "code_quality_issue":
                 if finding["kind"] not in {"potential_weakness", "confirmed_vulnerability"}:
                     raise ValueError("Only a potential security weakness can be confirmed as a vulnerability")
                 finding["kind"] = "confirmed_vulnerability"
@@ -555,7 +624,7 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
     else:
         complete = all(inputs.get(tool) == "parsed" and check_states.get(tool, {}).get("current") for tool in mandatory)
     complete = complete and not any(row["kind"] in {"scanner_error", "missing_coverage", "skipped_check", "operational_gap"} and row["tool"] in mandatory for row in findings.values())
-    kinds = ("confirmed_vulnerability", "potential_weakness", "missing_coverage", "skipped_check", "scanner_error", "operational_gap")
+    kinds = ("confirmed_vulnerability", "potential_weakness", "code_quality_issue", "missing_coverage", "skipped_check", "scanner_error", "operational_gap")
     counts = {kind: sum(row["kind"] == kind for row in findings.values()) for kind in kinds}
     configured_scope_paths: dict[str, list[str]] = {}
     if profile and project_root is None:
@@ -601,6 +670,7 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
         summary["required_checks"] = list(mandatory)
         summary["required_checks_incomplete"] = [tool for tool in mandatory if not check_states[tool].get("coverage_complete")]
         summary["not_applicable_checks"] = [tool for tool, row in applicability.items() if row["state"] == "not_applicable"]
+    summary["semgrep_rule_summary"] = semgrep_rule_summary(summary["findings"])
     _persist(report_dir / "security-summary.json", json.dumps(summary, indent=2) + "\n")
     lines = ["# Security Assurance summary", "",
              f"Report: **generated**. Coverage: **{summary['coverage']}**. Gate: **informational/manual**.",
@@ -608,7 +678,7 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
              f"Last scan: {summary['scan_timestamp'] or 'not available'}. Commit: {summary['scan_commit'] or 'not available'}. Dirty worktree: {summary['working_tree_dirty'] if summary['working_tree_dirty'] is not None else 'unknown'}.", "",
              f"Executed checks: {', '.join(executed) or 'none'}. Partial: {', '.join(partial_checks) or 'none'}. Not run: {', '.join(summary['not_run_checks']) or 'none'}. Failed/skipped: {', '.join(errors) or 'none'}.", "",
              f"Scanner versions: {', '.join(f'{tool} {version}' for tool, version in sorted(versions.items())) or 'not available'}.", "",
-             f"Confirmed vulnerabilities: **{counts['confirmed_vulnerability']}**. Possible weaknesses: **{counts['potential_weakness']}**. Missing coverage: **{counts['missing_coverage']}**. Skipped checks: **{counts['skipped_check']}**. Scanner errors: **{counts['scanner_error']}**. Partial analysis warnings: **{len(analysis_warnings)}**.", "",
+             f"Confirmed vulnerabilities: **{counts['confirmed_vulnerability']}**. Possible weaknesses: **{counts['potential_weakness']}**. Code-quality issues: **{counts['code_quality_issue']}**. Missing coverage: **{counts['missing_coverage']}**. Skipped checks: **{counts['skipped_check']}**. Scanner errors: **{counts['scanner_error']}**. Partial analysis warnings: **{len(analysis_warnings)}**.", "",
              "| Check | Last execution | Report state | Current inputs? | Complete coverage? |",
              "| --- | --- | --- | --- | --- |"]
     if applicability is not None:
@@ -709,9 +779,19 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
         for key, count in summary['finding_context_counts'].items():
             lines.append(f'| {key} | {count} |')
         lines.extend(['', f"Dependency advisory groups: {len(summary['dependency_advisory_groups'])} (per-manifest findings retained; see JSON)."])
+    if summary['semgrep_rule_summary']:
+        lines.extend(['', '## Semgrep rule-level review', '',
+            'Counts describe retained findings, not rule execution coverage or detection accuracy. Guidance is from the current shipped catalog, not historical rule-definition evidence.', '',
+            '| Native rule ID | Kind | Current | Historical / unverified | Review purpose | Limitations | Recommended review |',
+            '| --- | --- | ---: | ---: | --- | --- | --- |'])
+        for rule in summary['semgrep_rule_summary']:
+            cells = [rule['native_rule_id'], rule['kind'], rule['current'], rule['historical_or_unverified'],
+                     rule.get('message', 'Reference unavailable'), rule.get('limitations', 'Inspect local rule privately'),
+                     rule.get('remediation', 'Review the original rule and source privately.')]
+            lines.append('| ' + ' | '.join(_markdown_cell(v) for v in cells) + ' |')
     lines += ["", f"Findings: {len(findings)}", "",
-              "| ID | Tool | Kind | Scenario state | Current scan? | Severity | Confidence | Status | Location | Evidence |",
-              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+              "| ID | Tool | Kind | Scenario state | Current scan? | Severity | Confidence | Status | Location | Evidence | Rule / advisory |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     if project_root is not None:
         lines[-2] = lines[-2].replace(' | Evidence |', ' | Context | Evidence |')
         lines[-1] += ' --- |'
@@ -719,8 +799,10 @@ def generate_report(report_dir: Path | None = None, exception_path: Path = EXCEP
         cells = [item.get(key, "—") for key in ("finding_id", "tool", "kind")] + [item.get("scenario_state", "—"), item.get("scan_current", "—")] + [item.get(key, "—") for key in ("severity", "confidence", "status", "location", "evidence")]
         if project_root is not None:
             cells.insert(-1, item.get("context", "unknown"))
-        lines.append("| " + " | ".join(str(v).replace("|", "\\|").replace("\n", " ") for v in cells) + " |")
+        cells.append(item.get("category", "—") if item.get("kind") in {"potential_weakness", "confirmed_vulnerability", "code_quality_issue"} else "—")
+        lines.append("| " + " | ".join(_markdown_cell(v) for v in cells) + " |")
     lines.extend(["", "A successful report is not security approval; missing, stale, or failed checks are never PASS."])
+    lines[1:1] = ["", "BLACKSMITH SENTINEL | BLACK< SMITH Labs"]
     _persist(report_dir / "security-summary.md", "\n".join(lines) + "\n")
     return summary
 

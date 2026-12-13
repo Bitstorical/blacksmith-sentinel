@@ -1,6 +1,16 @@
 # Standalone baseline — validation and release status
 
-File purpose: Delivery and test boundary. Version/date: 2026-12-12. Company: Blacksmith Labs. Owner: Habip.D.
+## SENT-UX.1 — Terminal UX acceptance
+
+67/67 focused tests across six complete groups, 0 skipped, 9.28 s; plus 2/2 scanner lifecycle menu tests and 2/2 registry menu tests individually, 71 distinct passes. Ten new UX tests; expected consolidated inventory 479/39. Linux pseudo-terminal smoke opened and returned from six submenus and exited 0 without requesting scans. The broader standalone path group had six failures and one error on the reconstructed baseline and on the UX copy (same group outcome); no path adapter is replaced by this delta. Actual macOS/Windows/WSL2 acceptance and full owner regression are pending. See SENT-UX.1_Implementation_and_Validation.md.
+
+
+## SENT-REL.1 — Release closure evidence
+
+Owner confirmed previous 467-test regression. New focused offline evidence: 38/38 in four groups, 6.89 s on the final documented snapshot, zero skipped; report failures and cancellation cannot yield CLI success. Expected full inventory 469/39. Native CI, clean release install, exact approved runtime, platform scope and owner policy approval remain pending. Reconstructed baseline uses historical manifest/locks; no local approvals were copied or changed. See RELEASE_DOD.md and CI_INTEGRATION.md.
+
+
+File purpose: Delivery and test boundary. Version/date: 2026-12-12. Company: BLACK< SMITH Labs. Owner: Habip.D.
 
 ## Delivery
 
@@ -142,3 +152,42 @@ Expected inventory: 410 distinct tests across 36 groups (402 baseline plus eight
 - Coverage group 25/25, scanner execution 33/33. New tests exercise hash-qualified/continued pins, numeric release equality and mismatch partition, conservative candidate lock compatibility, comment-only/unsupported/include state, fixed Zizmor offline notice and unattributed event rejection, and local identity lookup with changed-manifest/corrupted-inventory rejection.
 - Native scope acceptance invoked with `--yes`; blocked at approved Semgrep readiness before scanning. Native Zizmor completion, OSV hash-qualified fixture parsing, target-host full regression and new assessment parity remain unverified. No scanner download or approval change.
 - Previous operator reports establish unchanged primary finding identities and complete retained coverage inventories, but not full actual native analysis coverage. The new corrective scan is required for exact unmatched identities; no prior package names or full lock provenance can be recovered from count-only reports. No Gitleaks trace/fork or per-file process fanout was introduced.
+
+
+## SENT-INT.5 — controlled rule expansion validation (2026-12-12)
+
+421 distinct automated tests passed across 36 groups, no skips in completed groups. The first combined invocation stopped after 21 recorded groups at the execution limit; two groups failed due to stale 13-rule fixture expectations, then passed after fixture correction. Remaining groups completed in separate invocations. This is not one full-harness pass. The new inventory has 39 positive and 31 negative assertions across 29 rule/language pairs. Native rule validation was attempted and blocked before executing Semgrep because the approved managed runtime is unavailable on this host. No native matching, performance or project-level detection improvement is claimed. Existing native acceptance evidence is stale for the changed config. The operator must run the full regression, verify and native rule validation before using this increment as an accepted release baseline. Rule provenance owner review, coverage gate approval and SENT-STD.3.10 remain pending.
+
+
+## SENT-INT.5A — compatibility and rule-level review (2026-12-12)
+
+Operator-reported INT.5 evidence: native rule validation 39/39 positives, 31/31 negative controls, 29/29 rule/language pairs, zero errors/skips; native scope fixtures passed 4/4. The expanded project assessment retains all 184 primary security IDs and ten prior missing-coverage IDs, adding seven quality review candidates and two partial-parsing entries. These are private assessment aggregate results, not a detection-accuracy benchmark.
+
+Development: eight additional offline tests for pack partition, exact baseline binding, bounded source scope, multiset comparison, warning classification, native normalization integration with mocked output, rule summary, safe report display and identity preservation. 429 distinct passing tests across 37 groups, zero skips. The initial regression invocation was interrupted after 20 passing groups. Remaining groups ran separately; internal lifecycle was split into its seven-test and one-test class sets in fresh isolated snapshots, all passed. Native compatibility invocation `--fixtures --yes` blocked at approved runtime verification; no native comparison results asserted. Operator must run fixture and explicitly selected project-file differential checks and review any warnings before closing compatibility. Existing native rule validation remains applicable because production rule and existing validation fixture bytes are unchanged.
+
+
+## SENT-INT.5A.1 — 2026-12-12
+
+Operator evidence: INT.5A synthetic compatibility 4/4, zero unexpected matches; two real-source partial parsing warnings reproduced with expanded and additions-only packs but not original. Seven quality candidates from empty-catch rule; all 203 report identities preserved. Reference lookup failed for seven detected groups. Offline corrected lookup against the recorded native IDs resolved 7/7 groups (38 findings).
+
+Development: 435/435 distinct tests passed, 37/37 groups, no skipped tests. Selected invocations 138/138, 158/158, 130/130, 1/1; combined internal lifecycle invocation exceeded the tool limit, then management 6/6, simulated native publisher 1/1 and offline installer 1/1 passed separately in isolated snapshots. Compatibility group 14/14; six new tests. Native isolation probe blocked at managed Semgrep verification. No native isolation trigger or parser correction established. Actual source minimal reproducer, local consolidated regression, regenerated report verification and native isolation remain pending. Production config/catalog unchanged.
+
+## SENT-INT.5A.2 — 2026-12-12
+
+Prior operator evidence: 435/435 consolidated local regression, 37 groups, no skips; synthetic isolation 8/8, exact rule reference correction accepted. Native isolation attributes both warnings to the empty-catch rule across all eight subsets containing it. Current development: 151/151 focused tests, 8/8 groups, 0 skipped; 19/19 compatibility including five new cases. Expected full inventory 440 tests in 37 groups. No full current regression invocation or native candidate acceptance claimed. Native probe blocked by managed runtime verification. Candidate configuration is temporary only and retains the previous named-catch branch; the new no-binding branch and typed/destructured fixture expectations are hypotheses to validate. All 21 production rule definitions, catalog and existing native fixture bytes are unchanged. No actual-source minimal reproducer or parser correction established.
+
+## SENT-INT.5A.3 validation
+
+Independent TypeScript 5.8.3 strict no-emit compilation on the four generic fixtures plus declaration helper: exit 0. Focused offline regression: 156/156, 8/8 groups, 0 skips, 25.97s; compatibility group 24/24. Expected full inventory 445 across 37 groups. Native invocation blocked before execution at managed runtime verification; no native reproduction or actual parser correction claimed. Production pack and catalog byte-identical. See implementation report for acceptance commands and distinction between core and language-only variants.
+
+## SENT-STD.3.10 — benchmark validation (2026-12-13)
+
+136 labels (68/68), all 21 local Semgrep rules and 29/29 rule/language pairs, exact discovery for all four scanners. Syntax checks: 52 Python AST parses, 68 JavaScript/TypeScript/JSX TypeScript 5.8.3 parse diagnostics zero (not type checking). 16/16 new tests passed; 160 distinct tests in eight complete groups plus 11 separate comparison/harness tests = 171 distinct passing tests. Cross-project lifecycle test timed out during development validation, not counted as passed. Expected consolidated inventory 461 tests/38 groups; operator rerun pending. Native local benchmark attempts blocked before execution by missing approval/runtime or managed binaries; OSV not requested. No actual accuracy values. See SENT-STD.3.10 implementation report and benchmark methodology. Native detection effectiveness and bounded coverage gates remain open.
+
+## SENT-STD.3.10A — temporary-directory portability
+
+Operator STD.3.10: 445/461 tests, 37/38 groups, zero skipped, 27.06s; benchmark group failed with two errors. Reproduced both errors in a Linux symlinked TMPDIR, including NotADirectoryError and inventory reconciliation rejection. Corrected only test-owned root paths. Normal selected benchmark regression 17/17 (1.75s); aliased TMPDIR selected regression 66/66 across benchmark (17), source coverage (25), rule compatibility (24), 0 skipped (4.70s). Added explicit rejection tests for noncanonical alias, symlink evidence leaf and symlink descendant. This is a POSIX alias reproduction, not a macOS execution. Expected consolidated inventory 462/38 groups; local full run and native benchmark pending. Production benchmark and no-follow reader unchanged.
+
+### SENT-STD.3.10B — Platform qualification foundation
+
+Linux x86_64, CPython 3.13.5: selected regression 71/71 tests in four groups, zero skipped. Separate full invocation reached 188 passing tests across the first 13 groups before the execution limit; no completed group failed. The group inventory completeness test was separately run and passed. Distinct completed total 260 across 17 complete groups plus one inventory test. Expected full inventory 467 tests, 39 groups. Full Linux regression, macOS CI, native Windows boundary CI, WSL2 and native Linux scanner acceptance have not been completed. No native scanner installation or execution was performed for this increment. Native Windows remains unsupported; do not interpret the boundary CI as qualification.

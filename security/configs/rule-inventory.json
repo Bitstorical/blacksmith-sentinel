@@ -1,9 +1,9 @@
 {
   "schema": "sentinel-rule-inventory-v1",
-  "revision": "SENT-STD.3.3",
+  "revision": "SENT-INT.5",
   "native_validation": "pending",
   "semgrep": {
-    "sha256": "89eeb3e6894e87a5f4423d077163900c67c45b64712fc7686a4d07b5efb30154",
+    "sha256": "4b228e7180db2f52b978eec63bea10c99ca380f3a118f8048784f01b0328b291",
     "rules": [
       {
         "id": "sentinel.python-shell-command",
@@ -177,6 +177,122 @@
         "limitations": "eval and new Function call sites; no trust or exploitability proof.",
         "origin": "existing_local_rule_refined",
         "provenance_status": "repository_origin_rights_review_pending"
+      },
+      {
+        "id": "sentinel.python-unverified-tls-context",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "TLS verification",
+        "classification": "security_related_review",
+        "message": "Review creation of a TLS context without certificate verification.",
+        "limitations": "Direct ssl._create_unverified_context calls only; does not establish a live connection.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://docs.python.org/3/library/ssl.html"
+      },
+      {
+        "id": "sentinel.python-insecure-temp-name",
+        "languages": [
+          "python"
+        ],
+        "severity": "WARNING",
+        "category": "Temporary file safety",
+        "classification": "security_related_review",
+        "message": "Review temporary name generation; use atomic temporary file creation.",
+        "limitations": "Direct tempfile.mktemp calls; exploitability depends on use and directory access.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://docs.python.org/3/library/tempfile.html"
+      },
+      {
+        "id": "sentinel.frontend-inner-html-assignment",
+        "languages": [
+          "typescript",
+          "javascript"
+        ],
+        "severity": "WARNING",
+        "category": "HTML rendering",
+        "classification": "security_related_review",
+        "message": "Review HTML assignment for untrusted content and safe rendering.",
+        "limitations": "Direct innerHTML assignment; trusted or sanitized content may match.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Element/innerHTML"
+      },
+      {
+        "id": "sentinel.frontend-wildcard-message",
+        "languages": [
+          "typescript",
+          "javascript"
+        ],
+        "severity": "WARNING",
+        "category": "Cross-window messaging",
+        "classification": "security_related_review",
+        "message": "Review wildcard target origin; prefer a known recipient origin for sensitive messages.",
+        "limitations": "Direct window.postMessage with literal wildcard as second argument; no trust or receiver analysis.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage"
+      },
+      {
+        "id": "sentinel.python-quality-swallowed-exception",
+        "languages": [
+          "python"
+        ],
+        "severity": "INFO",
+        "category": "Reliability",
+        "classification": "general_code_quality",
+        "message": "Review silently discarded exceptions; handle or document expected failures.",
+        "limitations": "Bare except with pass body; intentional best-effort handling may match.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://docs.python.org/3/tutorial/errors.html"
+      },
+      {
+        "id": "sentinel.python-quality-mutable-default",
+        "languages": [
+          "python"
+        ],
+        "severity": "INFO",
+        "category": "Correctness",
+        "classification": "general_code_quality",
+        "message": "Review mutable default arguments shared between calls.",
+        "limitations": "Function definitions with empty list or dictionary defaults; intentional shared state may match.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://docs.python.org/3/tutorial/controlflow.html#default-argument-values"
+      },
+      {
+        "id": "sentinel.frontend-quality-debugger",
+        "languages": [
+          "typescript",
+          "javascript"
+        ],
+        "severity": "INFO",
+        "category": "Maintainability",
+        "classification": "general_code_quality",
+        "message": "Review debugger statements before distributing production code.",
+        "limitations": "Explicit debugger statement; intentional development or test breakpoints may match.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/debugger"
+      },
+      {
+        "id": "sentinel.frontend-quality-empty-catch",
+        "languages": [
+          "typescript",
+          "javascript"
+        ],
+        "severity": "INFO",
+        "category": "Reliability",
+        "classification": "general_code_quality",
+        "message": "Review empty catch blocks; handle or document expected failures.",
+        "limitations": "Try with empty named catch block; intentional best-effort handling may match.",
+        "origin": "locally_authored_sent_int5",
+        "provenance_status": "owner_review_pending",
+        "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch"
       }
     ]
   },
@@ -199,7 +315,7 @@
     ]
   },
   "limitations": [
-    "No standalone general code-quality or style rule pack.",
+    "Eight locally authored expansion rules; four general code-quality rules. Native acceptance and owner provenance review pending.",
     "No full taint analysis or comprehensive language/framework coverage.",
     "No upstream registry rule downloads or new scanner integration.",
     "Upstream Gitleaks rule count depends on the approved executable; not inventoried here.",

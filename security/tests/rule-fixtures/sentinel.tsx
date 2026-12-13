@@ -22,3 +22,22 @@ function examples(value: string, token: string) {
   // ok: sentinel.frontend-dynamic-eval
   JSON.parse(value);
 }
+
+function additionalExamples(element, value) {
+  // ruleid: sentinel.frontend-inner-html-assignment
+  element.innerHTML = value;
+  // ok: sentinel.frontend-inner-html-assignment
+  element.textContent = value;
+  // ruleid: sentinel.frontend-wildcard-message
+  window.postMessage(value, "*");
+  // ok: sentinel.frontend-wildcard-message
+  window.postMessage(value, "https://example.invalid");
+  // ruleid: sentinel.frontend-quality-debugger
+  debugger;
+  // ok: sentinel.frontend-quality-debugger
+  console.debug("completed");
+  // ruleid: sentinel.frontend-quality-empty-catch
+  try { operation(); } catch (err) { }
+  // ok: sentinel.frontend-quality-empty-catch
+  try { operation(); } catch (err) { throw err; }
+}
