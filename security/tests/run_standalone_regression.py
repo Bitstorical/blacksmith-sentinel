@@ -1,5 +1,5 @@
 """File purpose: Consolidated standalone-only offline regression orchestration.
-Version/date: SENT-UX.1.3 / 2026-12-13
+Version/date: v0.8.0 / 2026-12-14
 Company: Black < Smith Labs
 Owner: Habip.D
 
@@ -93,14 +93,35 @@ def snapshot(source: Path, dest: Path) -> None:
         if not src.is_dir() or src.is_symlink():
             raise ValueError('Missing trusted distribution directory: ' + name)
         shutil.copytree(src, dest / name, ignore=ignore)
-    for name in ('sentinel.sh', 'Makefile', 'Makefile.sentinel', 'sentinel.example.json',
-                 'README.md', 'ARCHITECTURE.md', 'LICENSE.md', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md',
-                 'CLA.md', 'COMMERCIAL_LICENSING.md', 'CONTRIBUTING.md', 'SECURITY.md', 'TRADEMARK.md',
-                 'CHANGELOG.md', 'ROADMAP.md', 'VALIDATION.md'):
+    def copy_required_file(name: str) -> None:
         src = source / name
-        if src.is_symlink() or not src.is_file():
+        # Only explicitly reviewed file paths are copied. Reject symlinked
+        # directory ancestors as well as symlinked files.
+        if (src.is_symlink() or not src.is_file() or
+                any(parent.is_symlink() for parent in src.parents if parent != source and source in parent.parents)):
             raise ValueError('Missing trusted distribution file: ' + name)
-        shutil.copy2(src, dest / name)
+        target = dest / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, target)
+
+    for name in ('sentinel.sh', 'Makefile', 'Makefile.sentinel', 'sentinel.example.json',
+                 'README.md', 'LICENSE.md', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md',
+                 'CLA.md', 'COMMERCIAL_LICENSING.md', 'CONTRIBUTING.md', 'SECURITY.md', 'TRADEMARK.md',
+                 'CHANGELOG.md'):
+        copy_required_file(name)
+
+    # v0.8.0 public documentation is located in docs/. Keep the reviewed
+    # files in their canonical paths, without root-level duplicates.
+    for name in ('ARCHITECTURE.md', 'CI_INTEGRATION.md', 'ENGINEERING_GUIDE.md',
+                 'RELEASE_EVIDENCE.md', 'RELEASE_NOTES.md', 'ROADMAP.md',
+                 'RULES.md', 'VALIDATION.md'):
+        copy_required_file('docs/' + name)
+
+    # The owner may retain a separate release checklist; the acceptance
+    # requirements also live in VALIDATION.md. No additional mandatory gate.
+    checklist = source / 'docs' / 'RELEASE_DOD.md'
+    if checklist.exists() or checklist.is_symlink():
+        copy_required_file('docs/RELEASE_DOD.md')
 
 
 def execute_group(root: Path, group: str, env: dict, timeout: int) -> dict:

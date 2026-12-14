@@ -1,0 +1,40 @@
+{
+  "release": "0.8.0",
+  "payload": {
+    "ARCHITECTURE.md": "3b770212b333a45a7302704e0d463b8808d83a2a9f54d918731607ffa5991825",
+    "CHANGELOG.md": "b68a5d86e757639d6a4b6ad7a037c5b96e5fdadf4f547ac420cc991a4e9a8d0d",
+    "CI_INTEGRATION.md": "119d00f92d5863a55d0975697a7df90f563563817643b41aea26e127424eb859",
+    "ENGINEERING_GUIDE.md": "09511d1849f72962e261bf72771dc5ef66409096ac16226da504cbf3bc81fbf7",
+    "README.md": "a1ae99e7a430aa01ad902db88aa2ffcd7ef234507e397ca2a64a4f08f7258370",
+    "RELEASE_EVIDENCE.md": "5e3b96151fc92ab1a397ade5d4c34db73ffc1259a3be6b889cf48d50fc953767",
+    "RELEASE_NOTES.md": "02b71b70e9af2434c63402b24d8048ef73a75d14ad576614c4e254d3626b2bd3",
+    "ROADMAP.md": "04602d0acdc0e899c7a04f1a04b8be2615860e65f5233fad7591285636e28287",
+    "RULES.md": "6831901b7b0095c72f7da2474fab14c4da218c0df08a2d8f6902715d14e13a31",
+    "VALIDATION.md": "1f62c5214ac8e3bf4fa02519a54941a98a6570b4650e6cdc9f060d28c6b51dfe",
+    "docs/BLACKSMITH_SENTINEL_Operator_and_CI_CT_Manual_v0.8.0.pdf": "034866c5021f5c43422ead01bee7bd89f4f9a95a8c56fcc229c0063b33362325",
+    "security/README.md": "0a8cbf99148fbccad0783b9d350462bc0506539e7919ef1093e5103740b3a6e3",
+    "security/docs/scanner-lifecycle.md": "59b4e81f2679ba9c20a28dc96031ebe949cf9dba39e2d8a17575bf131ee8023f",
+    "security/tests/benchmark/README.md": "e9f2f838f867193fd796faf658e4212fad2e609ce33bcac907bf1a0b051c669e",
+    "security/tool-versions.md": "824be4621ee78de617559c36fbaf7c4f057bfe754698b366b825031d2ce042a8",
+    "sentinel/README.md": "77ca8895036d8b13becc18acd5921e0645e72af5ab3294f0da636941ecf4c67c",
+    "sentinel/__init__.py": "94bb5d476b4c207d5f76da3a9e61f604d8822e5b9c92283d09aa7c2bf0aeb43b",
+    "sentinel/tests/test_package_integrity.py": "83d41d74b738b134d0f8d05055dad8ec3986d470a54f6115939a488f993bf3ef"
+  },
+  "archive_remove": [
+    "RELEASE_DOD.md",
+    "docs/SENT-STD.3.3-rule-coverage.md",
+    "security/docs/SENT-STD.3.3-rule-coverage.md",
+    "security/docs/SEC-3.5-verified-scanner-release-updates.md",
+    "security/docs/SEC-3.6-one-selection-verified-scanner-updates.md",
+    "security/docs/SENT-INF-lifecycle-integration.md",
+    "security/INSTALL_SEC-3.4.1.md",
+    "sentinel/ARCHITECTURE.md",
+    "sentinel/CHANGELOG.md",
+    "sentinel/ROADMAP.md",
+    "sentinel/VALIDATION.md",
+    "sentinel/SENT-STD.3.4_Implementation_and_Validation.md",
+    "security/tests/tool-versions.md",
+    "docs/BLACKSMITH_SENTINEL_Operator_and_CI_CT_Manual_v0.8.0-beta.1.pdf"
+  ],
+  "ignore_append": "# SENTINEL release hygiene \u2014 generated root artifacts\n/sentinel-kp*.json\n/sentinel-ux*.json\n/sentinel-beta*-regression.json\n/sentinel-final-regression.json\n/sentinel-v0.8.0-regression.json\n/sentinel-benchmark*.json\n/sentinel-repo-files.txt\n/*.zip\n/*.tar.gz\n"
+}

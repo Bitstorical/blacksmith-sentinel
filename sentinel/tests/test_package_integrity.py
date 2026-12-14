@@ -1,5 +1,5 @@
 """File purpose: Catch missing Sentinel modules in cumulative release archives.
-Version/date: v0.4.0 / 2026-11-14
+Version/date: v0.8.0 / 2026-12-14
 Company: Blacksmith Labs
 Owner: Habip.D
 
@@ -53,7 +53,7 @@ class SentinelPackageIntegrityTests(unittest.TestCase):
             "security/configs/scan-targets.json",
             "security/tests/test_scan_targets.py",
             "security/tests/test_release_cache.py",
-            "security/docs/SEC-3.5-verified-scanner-release-updates.md",
+            "security/docs/scanner-lifecycle.md",
         ):
             with self.subTest(path=relative):
                 self.assertTrue((root / relative).is_file(), relative)

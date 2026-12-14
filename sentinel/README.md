@@ -1,6 +1,6 @@
 # Sentinel terminal application
 
-File purpose: Operator guide. Version/date: v0.8.0-beta.1 / 2026-12-13. Company: BLACK< SMITH Labs. Owner: Habip.D.
+File purpose: Operator guide. Version/date: v0.8.0 / 2026-12-14. Company: BLACK< SMITH Labs. Owner: Habip.D.
 
 Run `./sentinel.sh` on a macOS/Linux terminal with Python 3.11+. See root README.md for setup and CLI examples. The grouped menu retains the existing operations:
 
@@ -23,9 +23,9 @@ The default scope is discovered from the selected project. Optional reviewed pro
 
 ## Interactive screen lifecycle
 
-The visible screen is cleared on launch, on entering or returning to a menu, and on exit in a VT-compatible interactive terminal. The assessment result opens on a fresh screen after the progress output, and remains visible until the operator chooses a detail view or returns. Other diagnostic screens remain visible until you press Enter to return. Terminal scrollback is not explicitly erased. Redirected output, CI output and unsupported/dumb terminals remain append-only; `NO_COLOR` disables colors independently. Direct CLI commands and `--no-interactive` remain unchanged. Native Windows remains unsupported; use the existing WSL2/Linux path.
+The visible screen is cleared on launch, on entering or returning to a menu, and on exit in a VT-compatible interactive terminal. The assessment result opens on a fresh screen after the progress output, and remains visible until the operator chooses a detail view or returns. Other diagnostic screens remain visible until you press Enter to return. Terminal scrollback is not explicitly erased. Redirected output, CI output and unsupported/dumb terminals remain append-only; `NO_COLOR` disables colors independently. Direct CLI commands and `--no-interactive` remain unchanged. Native Windows remains unsupported; WSL2/Linux requires host-specific qualification.
 
-## Assessment result and actions (SENT-UX.1.3A)
+## Assessment result and actions
 
 All individual scanners, quick/full assessments, explicit Git history and offline AI references use one read-only result renderer. It shows the actual selected operation, elapsed time, existing CI/CT exit code and report generation state, followed by:
 
@@ -45,4 +45,4 @@ Scanner Management and `status` show the runtime requirement. Semgrep selects th
 
 ## Current rule pack
 
-Normal Semgrep scans include all 29 local rules, including eight Cloudflare-informed security review rules. Use menu 6 or `rules inspect`; native `rules validate` expects 88 assertions. See [RULES.md](../RULES.md).
+Normal Semgrep scans include all 29 local rules, including eight Cloudflare-informed security review rules. Use menu 6 or `rules inspect`; native `rules validate` expects 88 assertions. See [RULES.md](../docs/RULES.md).

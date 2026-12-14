@@ -1,6 +1,6 @@
-# Internal beta evidence — v0.8.0-beta.1
+# Release evidence — v0.8.0
 
-**Date:** 2026-12-13 | **Owner:** Habip.D | **Company:** Black < Smith Labs
+**Historical measurement date:** 2026-12-13 | **Release preparation:** 2026-12-14 | **Owner:** Habip.D | **Company:** Black < Smith Labs
 
 This report consolidates existing operator measurements and confirmations. It is not a new native execution, independent audit or approval for public distribution. Machine-readable aggregate: [release/evidence-summary.json](release/evidence-summary.json). Raw project reports, local paths, credentials, local runtime receipts and full operator evidence are deliberately not shipped.
 
@@ -46,10 +46,14 @@ RSS measures separate OS high-water marks, not simultaneous scanner-tree RAM. Sy
 | Real-project smoke | 1,924 selected, 1,922 non-partial native-reported, two partial parse warnings, 23 relevant out-of-scope inputs, 31 review and seven quality records, 15.5 s, exit 2; operational behavior verified, project clearance not established |
 | Assessment UX | Owner approved final UX.1.3A screenshot; no further UX development |
 | Final regression | Latest uploaded JSON: 43/44 groups, 557 credited / 561 recorded tests; old workflow was sole failed group. Owner subsequently confirmed regression tests passed after exact workflow restoration. Final full JSON not supplied; do not claim independently verified 561/561 |
-| Public release | Not authorized; internal evaluation only |
+| Public release | v0.8.0 preparation authorized; final artifact and gate acceptance pending |
 
 The two TypeScript parser warnings concern valid constructs under independent TypeScript parsing; no vulnerability identified at those lines. Preserve native coverage warnings and exit policy. Other project findings remain application-owner work, not a SENTINEL release feature.
 
+## Version promotion regression
+
+On 2026-12-14 the reconstructed source with the v0.8.0 version and consolidated documentation completed the full offline harness: **44/44 groups, 561/561 tests, zero skipped**, exit 0 (118.563 seconds, Linux). The source used the historical packaged scanner manifest, not the live Mac checkout. No native scanner acceptance or source coverage was measured. This is release-preparation evidence only; the final live-checkout regression and native verification remain required.
+
 ## Distribution boundary
 
-Operator's native Semgrep 1.189.0 evidence uses a different reviewed manifest and lock from the reconstructed source. The archive retains the original source manifest (macOS ARM64 1.187.0 lock) without inventing a new approved version. The update delta does not overwrite manifests, runtime approvals or local reports. Clean host install/repair/recovery, public platform/coverage policy, legal and provenance approval, hosted CI and public artifact approval remain open. See [RELEASE_DOD.md](RELEASE_DOD.md).
+The historical native evidence uses the operator's reviewed Semgrep 1.189.0 manifest and lock. The latest tracked-file inventory contains the 1.189.0 lock, but the actual live lock and manifest bytes were not provided for release preparation. Preserve these files; do not distribute the older reconstructed beta archive as the final release. The new delta does not overwrite runtime approvals. Final-tag offline/native acceptance, clean host installation/repair/recovery, hosted CI, scope/coverage policy, legal/provenance review and artifact approval remain separate release gates. See [validation](VALIDATION.md). The historical aggregate JSON remains intact as evidence from v0.8.0-beta.1; it is not evidence of a new v0.8.0 execution.

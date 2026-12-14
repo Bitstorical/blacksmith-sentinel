@@ -1,4 +1,4 @@
-# Local detection inventory — v0.8.0-beta.1
+# Local detection inventory — v0.8.0
 
 Black < Smith Labs | 2026-12-13 | Owner: Habip.D
 
@@ -31,6 +31,6 @@ The original 17 security-review rules cover selected shell execution, unsafe des
 ./sentinel.sh --no-interactive rules validate --json
 ```
 
-Expected fixture contract: 48 positive + 40 negative assertions, all 29 rules and 38 language pairs. Native operator report on Semgrep 1.189.0 passed 88/88. The clean archive does not carry that host's approvals or runtime; its own fresh qualification is required. Fixtures are deliberately unsafe-looking source: scan them only, never execute/import them. Actual project analysis depends on supported scope and parser behavior. All security matches are review records, not confirmed vulnerabilities by themselves.
+Expected fixture contract: 48 positive + 40 negative assertions, all 29 rules and 38 language pairs. Native operator report on Semgrep 1.189.0 passed 88/88. The release checkout must carry the reviewed host-specific approval metadata; installed runtimes are not shipped. Fresh native qualification remains required. Fixtures are deliberately unsafe-looking source: scan them only, never execute/import them. Actual project analysis depends on supported scope and parser behavior. All security matches are review records, not confirmed vulnerabilities by themselves.
 
 See [release evidence](RELEASE_EVIDENCE.md) for benchmark results and limitations.

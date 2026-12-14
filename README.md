@@ -4,7 +4,7 @@
 
 Built for our own engineering. Designed to help developers review software projects through a unified, integrity-verified scanner workflow.
 
-> **Internal beta v0.8.0-beta.1 — feature freeze.** Intended for owner evaluation; publication deferred. Public release criteria remain in [RELEASE_DOD.md](RELEASE_DOD.md). Not a certified release.
+> **v0.8.0 — Security Knowledge Enhanced.** Source-available, local security and code-quality review. See platform readiness and [validation requirements](docs/VALIDATION.md); no security certification is claimed.
 
 ## What Sentinel does
 
@@ -24,11 +24,11 @@ Sentinel manages approved scanner runtimes, separates installation from project 
 - Quick, full, individual and synthetic offline reference assessments; project registry, named scopes, conservative discovery, batch execution and independent evidence/history.
 - Action-oriented assessment summary with severity, current-versus-retained counts, coverage limitations, deterministic actions, light/dark themes and on-demand findings/diagnostics.
 - Local sanitized Markdown/JSON reports and headless CI/CT integration; no automatic source modification, external LLM, background service or scan on menu entry.
-- Eight new Cloudflare-informed security rules: JWT time and identity validation, TLS verification, unsafe YAML shortcut, DOM HTML sinks, Django autoescape, Flask debug and model remote-code trust. All active in the normal Semgrep configuration; [exact rule inventory and limitations](RULES.md).
+- Eight new Cloudflare-informed security rules: JWT time and identity validation, TLS verification, unsafe YAML shortcut, DOM HTML sinks, Django autoescape, Flask debug and model remote-code trust. All active in the normal Semgrep configuration; [exact rule inventory and limitations](docs/RULES.md).
 
 ## Quick start
 
-For your existing tested installation, apply the KP.8 delta instead of replacing the runtime or manifest. For a clean source distribution, unpack to a separate trusted directory and provision the approved host-specific runtimes. The bundled source snapshot has an older macOS ARM64 Semgrep 1.187.0 lock; the operator's 1.189.0 approvals are not included. Never infer approval from benchmark results.
+Install from a trusted checkout or verified release archive. Preserve existing approved runtimes and reports when upgrading. For a fresh installation, use a separate directory and provision reviewed host-specific runtimes; never infer runtime approval from benchmark results.
 
 Use Python 3.11+ with venv/pip and Git on a qualified host. Python 3.12 is required by the previously validated macOS ARM64 Semgrep lock; the exact reviewed host-specific lock is authoritative. Internet access is required for approved downloads and online advisory queries.
 
@@ -40,7 +40,7 @@ python3.12 -m venv .sentinel/venv
 ./sentinel.sh
 ```
 
-Use the supplied internal source archive or an authorized private checkout. In the menu select **5 — Scanner management**, then **2 — Install / update one scanner** for each reviewed scanner, followed by **3 — Verify installed scanner integrity**. An unapproved or incompatible lock must be reviewed using the existing scanner approval workflow before use. Never copy a platform lock, bypass hashes or use a global substitute binary. A failed `doctor` before provisioning indicates missing prerequisites or scanner readiness; resolve those before scanning.
+Use a trusted source checkout or a verified release archive. In the menu select **5 — Scanner management**, then **2 — Install / update one scanner** for each reviewed scanner, followed by **3 — Verify installed scanner integrity**. An unapproved or incompatible lock must be reviewed using the existing scanner approval workflow before use. Never copy a platform lock, bypass hashes or use a global substitute binary. A failed `doctor` before provisioning indicates missing prerequisites or scanner readiness; resolve those before scanning.
 
 Select the project via **8 — Projects & scan scope** or run the CLI directly with an explicit, authorized project directory outside the Sentinel installation:
 
@@ -66,7 +66,7 @@ Sentinel has a non-interactive CLI and conventional process status codes. Use a 
 /path/to/sentinel/sentinel.sh --no-interactive --target "$PROJECT_ROOT" scan quick --yes
 ```
 
-Exit 0 is a completed invocation with no findings reported and no known blocking coverage gaps under the current scan contract; 1 means findings; 2 means incomplete, unavailable, failed, cancelled or not applicable. Report generation failure also returns 2. None of these codes is an exhaustive security clearance. See [CI/CT integration](CI_INTEGRATION.md) for exact semantics, private evidence handling and a pipeline example. CI orchestration is external; Sentinel does not install a background service.
+Exit 0 is a completed invocation with no findings reported and no known blocking coverage gaps under the current scan contract; 1 means findings; 2 means incomplete, unavailable, failed, cancelled or not applicable. Report generation failure also returns 2. None of these codes is an exhaustive security clearance. See [CI/CT integration](docs/CI_INTEGRATION.md) for exact semantics, private evidence handling and a pipeline example. CI orchestration is external; Sentinel does not install a background service.
 
 ## Platform readiness
 
@@ -78,19 +78,19 @@ Exit 0 is a completed invocation with no findings reported and no known blocking
 | Windows via WSL2 | Proposed interim Linux route; actual WSL2 qualification pending |
 | Native Windows | Not implemented; explicitly blocked |
 
-Do not advertise pending platforms as supported. The final first-release matrix requires owner approval. The Windows release requirement is not silently waived.
+Do not advertise pending platforms as supported. The final first-release matrix requires owner approval. Any change to the previously proposed broader release scope requires owner approval.
 
 ## Evidence and limitations
 
-SENT-KP.7.2 integrates the exact measured 29-rule configuration B from the Cloudflare-derived P1 evaluation. On the same 180 author-labelled security scenarios, correct detections improved from 30 to 71 (recall 33.33% to 78.89%, precision 63.83% to 80.68%); no additional labelled false positives or lost existing detections. Paired five-run candidate comparison measured median scanner wall time +5.20%, child CPU +5.24%, waited-child peak RSS +1.45% and Python worker peak RSS +2.77%. These are pre-integration candidate benchmark results, not production or real-project accuracy. Native production fixture validation passed 88/88; production parity returned exit 0 per operator. Public release approval remains pending. Source provenance and MIT notice are in [third-party notices](THIRD_PARTY_NOTICES.md). See [release evidence](RELEASE_EVIDENCE.md).
+v0.8.0 integrates the exact measured 29-rule configuration B from the Cloudflare-derived P1 evaluation. On the same 180 author-labelled security scenarios, correct detections improved from 30 to 71 (recall 33.33% to 78.89%, precision 63.83% to 80.68%); no additional labelled false positives or lost existing detections. Paired five-run candidate comparison measured median scanner wall time +5.20%, child CPU +5.24%, waited-child peak RSS +1.45% and Python worker peak RSS +2.77%. These are pre-integration candidate benchmark results, not production or real-project accuracy. Native production fixture validation passed 88/88; production parity returned exit 0 per operator. Final-tag qualification is recorded separately from historical measurements. Source provenance and MIT notice are in [third-party notices](THIRD_PARTY_NOTICES.md). See [release evidence](docs/RELEASE_EVIDENCE.md).
 
 The December 2026 macOS ARM64 baseline measured 136 author-labelled synthetic cases. Semgrep reported 39 true positives, 19 false positives, 41 true negatives and 21 false negatives in 120 designated cases; direct positive cases were 28/29, variants 9/29. Four cases had partial parser evidence. The smaller scanner datasets are deliberately narrow. These measurements are not representative production accuracy or certification. Review all findings and missing/partial/unknown evidence; a quiet scanner is not proof of safety. Existing release gates remain in force until explicitly revised.
 
-See [internal beta release notes](RELEASE_NOTES.md), [benchmark methodology](security/tests/benchmark/README.md), [architecture](ARCHITECTURE.md), [engineering reference](ENGINEERING_GUIDE.md) and [validation history](VALIDATION.md).
+See [release notes](docs/RELEASE_NOTES.md), [benchmark methodology](security/tests/benchmark/README.md), [architecture](docs/ARCHITECTURE.md), [engineering reference](docs/ENGINEERING_GUIDE.md) and [validation](docs/VALIDATION.md).
 
-## Internal evaluation and feedback
+## Support and feedback
 
-Use [GitHub Issues](https://github.com/Bitstorical/blacksmith-sentinel/issues) for reproducible bugs and feature requests once the repository is public. Never post credentials, private source code or full reports. For vulnerabilities in Sentinel itself, follow [SECURITY.md](SECURITY.md). The [roadmap](ROADMAP.md) is a deferred backlog; feature development is frozen. [Operator and CI/CT manual](docs/BLACKSMITH_SENTINEL_Operator_and_CI_CT_Manual_v0.8.0-beta.1.pdf).
+Use [GitHub Issues](https://github.com/Bitstorical/blacksmith-sentinel/issues) for reproducible bugs and feature requests. Never post credentials, private source code or full reports. For vulnerabilities in Sentinel itself, follow [SECURITY.md](SECURITY.md). The [roadmap](docs/ROADMAP.md) is a deferred backlog; feature development is frozen. [Operator and CI/CT manual](docs/BLACKSMITH_SENTINEL_Operator_and_CI_CT_Manual_v0.8.0.pdf).
 
 ## License
 

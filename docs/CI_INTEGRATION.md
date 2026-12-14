@@ -1,10 +1,10 @@
 # CI / Continuous Testing integration
 
-## Internal beta v0.8.0-beta.1 update
+## v0.8.0 integration contract
 
 The existing CLI remains the integration boundary. The expanded 29-rule Semgrep configuration runs automatically, including all eight Cloudflare-informed rules. Interactive severity/coverage and action views do not alter headless output. The repository workflow `.github/workflows/security-assurance.yml` is the restored, reviewed offline-only PR/dispatch workflow (read-only contents, pinned checkout, no persisted credentials; Ubuntu/macOS offline matrix and Windows unsupported-host boundary). It does not install or invoke native scanners. The operator confirmed regression pass after restoring this workflow; final full JSON and hosted execution are not available here. For qualification use the current 44-group regression, 88 native fixture assertions and `run_kp_production.py` with the original pinned operator references. Do not run a historical frozen-before benchmark against the promoted production rules. No public CI service has been enabled.
 
-File purpose: Headless integration contract and qualification instructions. Version/date: SENT-KP.8 / 2026-12-13. Company: BLACK< SMITH Labs. Owner: Habip.D.
+File purpose: Headless integration contract and qualification instructions. Version/date: v0.8.0 / 2026-12-14. Company: BLACK< SMITH Labs. Owner: Habip.D.
 
 ## Scope
 
@@ -52,7 +52,7 @@ The same shell commands can run in Jenkins, GitLab CI or another POSIX job. Use 
 | 1 | Findings reported under the current completed execution contract; report generation succeeded | Review / fail strict stage |
 | 2 | Incomplete or unsupported coverage, all checks not applicable, invalid selection, unavailable runtime, scanner error, timeout, cancellation or report failure | Block and investigate; never reinterpret as clean |
 
-The code 2 category includes useful partial results; it is not always a scanner crash. A quick scan can routinely return 2 under current strict native coverage accounting, including Gitleaks unknown no-finding paths. The product does not yet have an approved bounded-coverage policy that turns those into pass. The current gate remains unchanged. For beta evaluation use a separate review-only job that retains the actual failed/attention-required status; do not implement `|| true`, `continue-on-error` as a security gate, or simply promote on a zero finding count. A deployment decision should be a distinct approved process, not based only on scanner exit or benchmark scores.
+The code 2 category includes useful partial results; it is not always a scanner crash. A quick scan can routinely return 2 under current strict native coverage accounting, including Gitleaks unknown no-finding paths. The product does not yet have an approved bounded-coverage policy that turns those into pass. The current gate remains unchanged. For evaluation use a separate review-only job that retains the actual failed/attention-required status; do not implement `|| true`, `continue-on-error` as a security gate, or simply promote on a zero finding count. A deployment decision should be a distinct approved process, not based only on scanner exit or benchmark scores.
 
 ## Private evidence and continuous testing
 
@@ -75,7 +75,7 @@ The regression is offline and does not scan projects. Native rule validation use
 On every advertised platform verify a clean approved installation and headless operation against disposable authorized test projects; retain actual status, report, and run provenance. Exercise a no-finding eligible check, a finding, a failed/incomplete case, and report failure. The CLI regression tests verify 0/1/2 and report-failure precedence with mocks; operator verified the native local Semgrep 0/1/2 smoke and canonical Flask ID/guidance. Hosted CI and full clean-runner acceptance remain pending. No deployment policy or new mandatory platform is introduced by this guide.
 
 
-## SENT-KP.7.3 — Production regression and CI/CT qualification
+## Production regression and CI/CT qualification
 
 The existing repository workflow `.github/workflows/security-assurance.yml` continues to invoke the isolated standalone regression harness. The reviewed group inventory now includes the KP candidate, resource, comparative-performance and production tests. No new scanner provisioning, CI permission or release gate is introduced. Run the full offline harness before a release; a selected-group pass is not a full-suite pass. The optional developer PyYAML structure test may require PyYAML already present in the test environment; a skip remains incomplete under the existing contract, and no runtime dependency is added.
 

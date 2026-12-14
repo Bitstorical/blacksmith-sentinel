@@ -1,8 +1,8 @@
-# BLACKSMITH SENTINEL v0.8.0-beta.1 — Internal beta
+# BLACKSMITH SENTINEL v0.8.0 — Security Knowledge Enhanced
 
-**13 December 2026 | Black < Smith Labs | Owner: Habip.D**
+**14 December 2026 | Black < Smith Labs | Owner: Habip.D**
 
-Feature freeze accepted. Intended for continued internal evaluation on the existing qualified development installation. No GitHub tag, public release, LinkedIn announcement or publication has been created or authorized. Public and stable-release acceptance remain separate.
+This version promotes the feature-frozen internal beta for release preparation. No new functional changes. Final publication and exact-tag acceptance remain separate from version promotion.
 
 ## Capabilities and changes
 
@@ -20,6 +20,6 @@ Native candidate benchmark: 30 -> 71 correct security detections (+136.67%) on 1
 
 ## Known limitations and supported-use boundary
 
-Static review is not proof of exploitability or absence of vulnerabilities. Native parser limitations, unsupported languages, incomplete Gitleaks/OSV evidence, author-labelled benchmark limitations and advisory-network behavior remain. OSV may transmit package/version metadata; local source checks do not require external AI. Native Windows not implemented. macOS ARM64 existing installation exercised; Linux and other platforms require host-specific native qualification. Fresh archive contains older reviewed scanner pins and no operator runtime/approvals. Do not equate internal beta with public-release readiness or commercial-use permission. Existing [license](LICENSE.md), [notices](THIRD_PARTY_NOTICES.md) and [release gates](RELEASE_DOD.md) remain intact.
+Static review is not proof of exploitability or absence of vulnerabilities. Native parser limitations, unsupported languages, incomplete Gitleaks/OSV evidence, author-labelled benchmark limitations and advisory-network behavior remain. OSV may transmit package/version metadata; local source checks do not require external AI. Native Windows not implemented. macOS ARM64 existing installation exercised; Linux and other platforms require host-specific native qualification. Use the reviewed manifest and host-specific lock in the actual release checkout; fresh native qualification remains required. The source-available license is unchanged. Existing [license](LICENSE.md), [notices](THIRD_PARTY_NOTICES.md) and [release gates](VALIDATION.md) remain intact.
 
-For an existing installation apply the version/docs delta only; preserve approved scanner pins and report history. For a clean install use the standalone source archive, provision trusted runtimes separately and follow the operator manual. Publication explicitly deferred.
+For an existing installation apply the version/docs delta only; preserve approved scanner pins and report history. For a clean install use the standalone source archive, provision trusted runtimes separately and follow the operator manual. Publish only after the final release checks and owner approval.
